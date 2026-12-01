@@ -278,3 +278,39 @@ export async function runFollowupSweep(opts?: {
     failed,
   };
 }
+
+const PERIODIC_SWEEP_INTERVAL_MS = 5 * 60_000;
+let lastPeriodicSweepAt = 0;
+let periodicSweepInFlight: Promise<void> | null = null;
+
+/**
+ * Throttled opportunistic follow-up runner invoked from webhook `after()`.
+ * Runs at most once every 5 minutes per Node worker and swallows errors.
+ */
+export async function maybeRunPeriodicFollowupSweep(): Promise<void> {
+  const now = Date.now();
+  if (periodicSweepInFlight || now - lastPeriodicSweepAt < PERIODIC_SWEEP_INTERVAL_MS) {
+    return;
+  }
+
+  lastPeriodicSweepAt = now;
+  periodicSweepInFlight = (async () => {
+    try {
+      const res = await runFollowupSweep();
+      if (res.sent > 0 || res.failed > 0) {
+        console.info(
+          `[followup-sweep] swept=${res.accountsScanned} eligible=${res.eligibleFound} sent=${res.sent} failed=${res.failed}`,
+        );
+      }
+    } catch (err) {
+      console.error(
+        '[followup-sweep] error:',
+        err instanceof Error ? err.message : err,
+      );
+    } finally {
+      periodicSweepInFlight = null;
+    }
+  })();
+
+  await periodicSweepInFlight;
+}
