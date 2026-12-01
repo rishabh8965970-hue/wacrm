@@ -32,6 +32,7 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+import { maybeRunPeriodicFollowupSweep } from '@/lib/whatsapp/followup'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -280,6 +281,11 @@ export async function POST(request: Request) {
       await processWebhook(body)
     } catch (error) {
       console.error('Error processing webhook:', error)
+    }
+    try {
+      await maybeRunPeriodicFollowupSweep()
+    } catch (error) {
+      console.error('Error running periodic followup sweep:', error)
     }
   })
 
