@@ -19,6 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SettingsPanelHead } from "./settings-panel-head";
+import { AutoFollowupCard } from "./auto-followup-card";
 
 export function InboxSettings() {
   const { accountId, canEditSettings, profileLoading } = useAuth();
@@ -71,7 +72,7 @@ export function InboxSettings() {
   const disabled = !canEditSettings || profileLoading || saved === null;
 
   return (
-    <section className="max-w-2xl animate-in fade-in-50 duration-200">
+    <section className="max-w-4xl space-y-6 animate-in fade-in-50 duration-200">
       <SettingsPanelHead title={t("title")} description={t("description")} />
       <Card>
         <CardHeader>
@@ -124,6 +125,8 @@ export function InboxSettings() {
           )}
         </CardContent>
       </Card>
+
+      <AutoFollowupCard />
     </section>
   );
 }
