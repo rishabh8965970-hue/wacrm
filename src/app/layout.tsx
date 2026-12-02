@@ -7,6 +7,9 @@ import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { ThemedToaster } from "@/components/themed-toaster";
 import {
+  BUBBLE_STORAGE_KEY,
+  BUBBLE_STYLES,
+  DEFAULT_BUBBLE_STYLE,
   DEFAULT_MODE,
   DEFAULT_THEME,
   MODE_STORAGE_KEY,
@@ -77,9 +80,16 @@ const THEME_BOOT_SCRIPT = `
     var MODES = ${JSON.stringify(MODES)};
     var savedMode = localStorage.getItem(MODE_KEY);
     d.dataset.mode = MODES.indexOf(savedMode) !== -1 ? savedMode : MODE_DEFAULT;
+
+    var BUBBLE_KEY = ${JSON.stringify(BUBBLE_STORAGE_KEY)};
+    var BUBBLE_DEFAULT = ${JSON.stringify(DEFAULT_BUBBLE_STYLE)};
+    var BUBBLES = ${JSON.stringify(BUBBLE_STYLES)};
+    var savedBubble = localStorage.getItem(BUBBLE_KEY);
+    d.dataset.bubble = BUBBLES.indexOf(savedBubble) !== -1 ? savedBubble : BUBBLE_DEFAULT;
   } catch (_e) {
     d.dataset.theme = ${JSON.stringify(DEFAULT_THEME)};
     d.dataset.mode = ${JSON.stringify(DEFAULT_MODE)};
+    d.dataset.bubble = ${JSON.stringify(DEFAULT_BUBBLE_STYLE)};
   }
 })();
 `;
@@ -97,6 +107,7 @@ export default async function RootLayout({
       lang={locale}
       data-theme={DEFAULT_THEME}
       data-mode={DEFAULT_MODE}
+      data-bubble={DEFAULT_BUBBLE_STYLE}
       className={`${inter.variable} h-full antialiased`}
       // The `theme-boot` script below rewrites `data-theme` and
       // `data-mode` on <html> from localStorage before React hydrates,
