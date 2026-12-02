@@ -30,6 +30,8 @@ import {
   Pin,
   PhoneCall,
   ShieldCheck,
+  MoreVertical,
+  User,
 } from "lucide-react";
 import { useOptionalCallManager } from "@/components/calls/call-manager-provider";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
@@ -131,6 +133,7 @@ interface MessageThreadProps {
    */
   contactPanelOpen?: boolean;
   onToggleContactPanel?: () => void;
+  onOpenMobileContact?: () => void;
 }
 
 function formatDateSeparator(dateStr: string, t: ReturnType<typeof useTranslations>): string {
@@ -191,6 +194,7 @@ export function MessageThread({
   onRefresh,
   contactPanelOpen,
   onToggleContactPanel,
+  onOpenMobileContact,
 }: MessageThreadProps) {
   const t = useTranslations("Inbox.messageThread");
   const tTimer = useTranslations("Inbox.sessionTimer");
@@ -1007,8 +1011,8 @@ export function MessageThread({
     <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="flex items-center justify-between gap-1.5 border-b border-border bg-card px-2.5 py-2.5 sm:gap-2 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
           {onBack && (
@@ -1016,26 +1020,26 @@ export function MessageThread({
               type="button"
               onClick={onBack}
               aria-label={t("backToConversations")}
-              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
-          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground sm:h-9 sm:w-9">
             {displayName.charAt(0).toUpperCase()}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
             <p className="truncate text-xs text-muted-foreground">
               {contactHandle(contact)}
             </p>
           </div>
-          {/* Session timer badge — hidden on the narrowest phones so
-              the name + back arrow keep their room. */}
+          {/* Session timer badge — hidden on narrow phones so
+              the name + phone number keep plenty of width. */}
           <Badge
             variant="outline"
             className={cn(
-              "ml-1 hidden gap-1 border-border text-[10px] sm:inline-flex sm:ml-2",
+              "ml-1 hidden shrink-0 gap-1 border-border text-[10px] md:inline-flex md:ml-2",
               sessionInfo.expired ? "text-red-400" : "text-primary"
             )}
           >
@@ -1044,7 +1048,7 @@ export function MessageThread({
           </Badge>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {/* Contact-panel toggle — desktop only. The contact sidebar
               eats a chunk of horizontal width that crowds the thread on
               smaller laptops; this lets agents reclaim it when they just
@@ -1153,7 +1157,7 @@ export function MessageThread({
               aria-label={conversation.pinned_at ? "Unpin chat" : "Pin chat"}
               title={conversation.pinned_at ? "Unpin chat" : "Pin chat to top"}
               className={cn(
-                "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
+                "hidden h-7 w-7 items-center justify-center rounded-md transition-colors sm:inline-flex",
                 conversation.pinned_at
                   ? "bg-[#25D366]/15 text-[#25D366] hover:bg-[#25D366]/25"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -1168,11 +1172,7 @@ export function MessageThread({
             </button>
           )}
 
-          {/* Manual refresh — forces a refetch of the messages + the
-              conversation list (the parent bumps its resyncToken). Useful
-              when realtime missed an event or the agent just wants to be
-              sure nothing's stale. Only rendered when the parent wires
-              up `onRefresh`. */}
+          {/* Manual refresh — desktop/tablet inline, mobile inside MoreVertical menu */}
           {onRefresh && (
             <button
               type="button"
@@ -1181,7 +1181,7 @@ export function MessageThread({
               aria-label={t("refreshConversation")}
               title={t("refresh")}
               className={cn(
-                "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60",
+                "hidden h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60 sm:inline-flex",
               )}
             >
               <RefreshCw
@@ -1193,7 +1193,7 @@ export function MessageThread({
           {/* Status dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className={cn(
-                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                  "inline-flex items-center justify-center h-7 gap-0.5 px-1.5 text-[11px] sm:gap-1 sm:px-2 sm:text-xs rounded-md hover:bg-muted",
                   currentStatus?.color ?? "text-muted-foreground"
                 )}>
                 {currentStatus ? t(`status${currentStatus.label}`) : t("status")}
@@ -1215,11 +1215,11 @@ export function MessageThread({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Assign dropdown */}
+          {/* Assign dropdown — desktop/tablet inline; mobile inside MoreVertical */}
           <DropdownMenu>
             <DropdownMenuTrigger
               className={cn(
-                "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                "hidden h-7 items-center justify-center gap-1 rounded-md px-2 text-xs hover:bg-muted sm:inline-flex",
                 assignedAgentId ? "text-primary" : "text-muted-foreground"
               )}
             >
@@ -1279,11 +1279,79 @@ export function MessageThread({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Mobile Overflow Actions Menu (Contact Details, Pin, Refresh, Assign) */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Conversation options"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 border-border bg-popover">
+              {onOpenMobileContact && (
+                <DropdownMenuItem onClick={onOpenMobileContact} className="gap-2 text-sm">
+                  <User className="h-3.5 w-3.5" />
+                  <span>Contact Details</span>
+                </DropdownMenuItem>
+              )}
+              {onTogglePin && (
+                <DropdownMenuItem
+                  onClick={() => onTogglePin(conversation)}
+                  className="gap-2 text-sm"
+                >
+                  <Pin
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      conversation.pinned_at && "fill-current text-[#25D366]"
+                    )}
+                  />
+                  <span>{conversation.pinned_at ? "Unpin chat" : "Pin chat to top"}</span>
+                </DropdownMenuItem>
+              )}
+              {onRefresh && (
+                <DropdownMenuItem onClick={handleRefreshClick} className="gap-2 text-sm">
+                  <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
+                  <span>{t("refresh")}</span>
+                </DropdownMenuItem>
+              )}
+              {profiles.length > 0 && (
+                <>
+                  <DropdownMenuSeparator className="bg-border" />
+                  {profiles.map((p) => {
+                    const isSelected = p.user_id === assignedAgentId;
+                    return (
+                      <DropdownMenuItem
+                        key={`mob-${p.id}`}
+                        onClick={() => handleAssignChange(p.user_id)}
+                        className={cn("gap-2 text-sm", isSelected && "text-primary")}
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        <span className="flex-1 truncate">
+                          {p.full_name}
+                          {p.user_id === user?.id ? t("me") : ""}
+                        </span>
+                        {isSelected && <Check className="h-3.5 w-3.5" />}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                  {assignedAgentId && (
+                    <DropdownMenuItem
+                      onClick={() => handleAssignChange(null)}
+                      className="text-sm text-muted-foreground"
+                    >
+                      {t("unassign")}
+                    </DropdownMenuItem>
+                  )}
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
       {/* Messages Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-2.5 py-3 sm:px-4 sm:py-4">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -1414,4 +1482,4 @@ export function MessageThread({
       />
     </div>
   );
-          }
+        }
