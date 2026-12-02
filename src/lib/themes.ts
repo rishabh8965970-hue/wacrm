@@ -105,3 +105,78 @@ export function isThemeId(value: unknown): value is ThemeId {
     (THEME_IDS as ReadonlyArray<string>).includes(value)
   );
 }
+
+export const BUBBLE_STYLES = [
+  "whatsapp",
+  "soft-slate",
+  "calm-blue",
+  "warm-sand",
+  "soft-plum",
+  "theme",
+] as const;
+
+export type BubbleStyleId = (typeof BUBBLE_STYLES)[number];
+
+export const DEFAULT_BUBBLE_STYLE: BubbleStyleId = "whatsapp";
+
+export const BUBBLE_STORAGE_KEY = "wacrm.bubble";
+
+export function isBubbleStyle(value: unknown): value is BubbleStyleId {
+  return (
+    typeof value === "string" &&
+    (BUBBLE_STYLES as ReadonlyArray<string>).includes(value)
+  );
+}
+
+export interface BubblePresetMeta {
+  id: BubbleStyleId;
+  name: string;
+  tagline: string;
+  darkSwatch: string;
+  lightSwatch: string;
+}
+
+export const BUBBLE_PRESETS: ReadonlyArray<BubblePresetMeta> = [
+  {
+    id: "whatsapp",
+    name: "WhatsApp Soft Green",
+    tagline: "Easy on the eyes — authentic muted WhatsApp outgoing bubble.",
+    darkSwatch: "#005c4b",
+    lightSwatch: "#d9fdd3",
+  },
+  {
+    id: "soft-slate",
+    name: "Soft Neutral Slate",
+    tagline: "Calm gray-slate matching incoming messages with subtle contrast.",
+    darkSwatch: "#2a3441",
+    lightSwatch: "#e2e8f0",
+  },
+  {
+    id: "calm-blue",
+    name: "Calm Dusk Blue",
+    tagline: "Gentle muted blue without bright neon glare.",
+    darkSwatch: "#1e3a5f",
+    lightSwatch: "#dbeafe",
+  },
+  {
+    id: "warm-sand",
+    name: "Warm Sand",
+    tagline: "Soft warm tone designed for long reading sessions.",
+    darkSwatch: "#3c3226",
+    lightSwatch: "#fef3c7",
+  },
+  {
+    id: "soft-plum",
+    name: "Soft Lavender Plum",
+    tagline: "Muted violet tint without harsh brightness.",
+    darkSwatch: "#332847",
+    lightSwatch: "#ede9fe",
+  },
+  {
+    id: "theme",
+    name: "Theme Accent",
+    tagline: "Matches your active Accent Color directly.",
+    darkSwatch: "var(--primary)",
+    lightSwatch: "var(--primary)",
+  },
+];
