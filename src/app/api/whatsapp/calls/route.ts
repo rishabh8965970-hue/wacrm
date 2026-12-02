@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { computeCallAnalytics } from '@/lib/whatsapp/calling';
-import type { AccountMember, AccountRole, WhatsAppCall } from '@/types';
+import type { AccountRole } from '@/lib/auth/roles';
+import type { AccountMember, WhatsAppCall } from '@/types';
 
 export async function GET(request: Request) {
   try {
