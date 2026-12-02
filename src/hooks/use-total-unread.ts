@@ -36,7 +36,7 @@ export function useTotalUnread(): number {
       for (const row of data as { id: string; unread_count: number }[]) {
         const n = row.unread_count ?? 0;
         map.set(row.id, n);
-        if (n > 0) sum += n;
+        if (n > 0) sum += 1;
       }
       countsRef.current = map;
       setTotal(sum);
@@ -56,9 +56,9 @@ export function useTotalUnread(): number {
             const row = payload.new as Conversation;
             map.set(row.id, row.unread_count ?? 0);
           }
-          // Recompute — cheap, conversations per user stay small.
+          // Count conversations/customers with at least 1 unread message.
           let sum = 0;
-          for (const n of map.values()) if (n > 0) sum += n;
+          for (const n of map.values()) if (n > 0) sum += 1;
           setTotal(sum);
         },
       )
