@@ -21,6 +21,7 @@
     "primaryNav": "Principal",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
+    "calls": "Chamadas",
     "notifications": "Notificações",
     "contacts": "Contatos",
     "pipelines": "Pipelines",
@@ -46,6 +47,7 @@
   "Header": {
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
+    "calls": "Chamadas",
     "notifications": "Notificações",
     "contacts": "Contatos",
     "pipelines": "Pipelines",
