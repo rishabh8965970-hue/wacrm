@@ -241,17 +241,16 @@ export function ConversationList({
   const totalUnreadMessages = useMemo(
     () =>
       conversations.reduce(
-        (sum, conv) => sum + (conv.unread_count > 0 ? conv.unread_count : 0),
+        (sum, conv) => sum + (conv.unread_count > 0 ? 1 : 0),
         0
       ),
     [conversations]
   );
 
   return (
-    // w-full on mobile so the list occupies the whole viewport when it's
-    // the single pane showing; fixed 320px on desktop where it shares the
-    // row with the thread + contact sidebar.
-    <div className="flex h-full w-full flex-col border-r border-border bg-card lg:w-80">
+    // w-full min-w-0 on mobile so the list occupies exact viewport width without
+    // horizontal expansion; fixed 320px on desktop alongside the thread.
+    <div className="flex h-full w-full min-w-0 flex-col overflow-hidden border-r border-border bg-card lg:w-80">
       {/* Search + Filter */}
       <div className="space-y-2 border-b border-border p-3">
         <div className="relative">
@@ -440,7 +439,7 @@ export function ConversationList({
           every conversation instead of shrinking to the remaining
           space — the list then overflows and gets clipped by the
           parent's overflow-hidden with no scrollbar (issue #229). */}
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea className="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden [&_[data-slot=scroll-area-viewport]>div]:!block [&_[data-slot=scroll-area-viewport]>div]:!min-w-0 [&_[data-slot=scroll-area-viewport]>div]:w-full">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -450,7 +449,7 @@ export function ConversationList({
             <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
           </div>
         ) : (
-          <div className="flex flex-col">
+          <div className="flex w-full min-w-0 flex-col">
             {filtered.map((conv) => (
               <ConversationItem
                 key={conv.id}
@@ -580,4 +579,4 @@ function ConversationItem({
       )}
     </div>
   );
-}
+            }
