@@ -28,7 +28,11 @@ import {
   PanelRightOpen,
   PanelRightClose,
   Pin,
+  PhoneCall,
+  ShieldCheck,
 } from "lucide-react";
+import { toast } from "sonner";
+import { useOptionalCallManager } from "@/components/calls/call-manager-provider";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -195,6 +199,8 @@ export function MessageThread({
 
   const { user } = useAuth();
   const { getPresence, getRow, now } = usePresence();
+  const callManager = useOptionalCallManager();
+  const [sendingCallPerm, setSendingCallPerm] = useState(false);
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
@@ -1067,6 +1073,80 @@ export function MessageThread({
             </button>
           )}
 
+          {/* WhatsApp Calling API action (Call on WhatsApp / Request Permission) */}
+          {contact?.phone && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label="WhatsApp Voice Call"
+                title="WhatsApp Voice Call"
+                className={cn(
+                  "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
+                  contact.call_permission_status === "granted"
+                    ? "bg-[#25D366]/15 text-[#25D366] hover:bg-[#25D366]/25"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <PhoneCall className="h-3.5 w-3.5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60 border-border bg-popover">
+                <DropdownMenuItem
+                  disabled={Boolean(callManager?.isBusy)}
+                  onClick={() => {
+                    if (!callManager) return;
+                    void callManager.startOutboundCall({
+                      contactId: contact.id,
+                      conversationId: conversation.id,
+                      to: contact.phone,
+                      contactName: contact.name || contact.phone,
+                    });
+                  }}
+                  className="gap-2 text-sm"
+                >
+                  <PhoneCall className="h-3.5 w-3.5 text-[#25D366]" />
+                  <span>Call on WhatsApp</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={sendingCallPerm}
+                  onClick={async () => {
+                    setSendingCallPerm(true);
+                    try {
+                      const res = await fetch("/api/whatsapp/calls/permission", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          contactId: contact.id,
+                          conversationId: conversation.id,
+                          phone: contact.phone,
+                        }),
+                      });
+                      const data = (await res.json().catch(() => ({}))) as {
+                        error?: string;
+                      };
+                      if (!res.ok) {
+                        throw new Error(data.error || "Failed to send call permission");
+                      }
+                      toast.success("Call permission request sent on WhatsApp");
+                    } catch (err) {
+                      toast.error(
+                        err instanceof Error
+                          ? err.message
+                          : "Could not send call permission",
+                      );
+                    } finally {
+                      setSendingCallPerm(false);
+                    }
+                  }}
+                  className="gap-2 text-sm"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                  <span>
+                    {sendingCallPerm ? "Sending..." : "Request Call Permission"}
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
           {onTogglePin && (
             <button
               type="button"
@@ -1335,4 +1415,4 @@ export function MessageThread({
       />
     </div>
   );
-}
+          }
