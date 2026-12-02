@@ -27,6 +27,7 @@ import {
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
+  Pin,
 } from "lucide-react";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useTranslations } from "next-intl";
@@ -94,6 +95,7 @@ interface MessageThreadProps {
     conversationId: string,
     assignedAgentId: string | null,
   ) => void;
+  onTogglePin?: (conversation: Conversation) => void;
   /**
    * On mobile, the thread is shown full-screen with the conversation list
    * hidden. This callback lets the page deselect the active conversation
@@ -180,6 +182,7 @@ export function MessageThread({
   onUpdateMessage,
   onStatusChange,
   onAssignChange,
+  onTogglePin,
   onBack,
   resyncToken = 0,
   onRefresh,
@@ -1061,6 +1064,28 @@ export function MessageThread({
               ) : (
                 <PanelRightOpen className="h-4 w-4" />
               )}
+            </button>
+          )}
+
+          {onTogglePin && (
+            <button
+              type="button"
+              onClick={() => onTogglePin(conversation)}
+              aria-label={conversation.pinned_at ? "Unpin chat" : "Pin chat"}
+              title={conversation.pinned_at ? "Unpin chat" : "Pin chat to top"}
+              className={cn(
+                "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
+                conversation.pinned_at
+                  ? "bg-[#25D366]/15 text-[#25D366] hover:bg-[#25D366]/25"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <Pin
+                className={cn(
+                  "h-3.5 w-3.5",
+                  conversation.pinned_at && "fill-current"
+                )}
+              />
             </button>
           )}
 
