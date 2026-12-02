@@ -247,7 +247,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     {showUnreadBadge && (
                       <span
                         aria-label={t("unreadConversations", { count: totalUnread })}
-                        className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-xs font-bold text-[#0b141a] shadow-sm"
+                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[11px] font-bold text-[#0b141a] shadow-sm"
                       >
                         {totalUnread > 99 ? "99+" : totalUnread}
                       </span>
