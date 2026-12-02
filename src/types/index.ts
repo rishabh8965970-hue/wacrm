@@ -124,6 +124,9 @@ export interface Contact {
   ad_headline?: string | null;
   ad_source_url?: string | null;
   last_inbound_at?: string | null;
+  call_permission_status?: CallPermissionStatus;
+  call_permission_expires_at?: string | null;
+  call_permission_is_permanent?: boolean;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
@@ -185,7 +188,7 @@ export interface Conversation {
   last_inbound_at?: string | null;
   last_reply_at?: string | null;
   closed_at?: string | null;
-   pinned_at?: string | null;
+  pinned_at?: string | null;
   created_at: string;
   updated_at: string;
   contact?: Contact;
@@ -716,4 +719,52 @@ export interface QuickReply {
   interactive_payload?: InteractiveMessagePayload | null;
   created_at: string;
   updated_at: string;
+}
+
+// ============================================================
+// WhatsApp Calling API (migration 066)
+// ============================================================
+
+export type CallDirection = 'inbound' | 'outbound';
+export type CallStatus =
+  | 'ringing'
+  | 'pre_accepted'
+  | 'connected'
+  | 'completed'
+  | 'missed'
+  | 'rejected'
+  | 'failed';
+export type CallPermissionStatus =
+  | 'unknown'
+  | 'pending'
+  | 'granted'
+  | 'denied'
+  | 'expired';
+
+export interface WhatsAppCall {
+  id: string;
+  account_id: string;
+  contact_id: string | null;
+  conversation_id: string | null;
+  phone_number_id: string;
+  wacid: string;
+  direction: CallDirection;
+  from_number: string;
+  to_number: string;
+  status: CallStatus;
+  assigned_agent_id?: string | null;
+  answered_by?: string | null;
+  sdp_offer?: string | null;
+  sdp_answer?: string | null;
+  started_at: string;
+  answered_at?: string | null;
+  ended_at?: string | null;
+  duration_seconds: number;
+  end_reason?: string | null;
+  error_code?: number | null;
+  error_message?: string | null;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  contact?: Contact;
 }
