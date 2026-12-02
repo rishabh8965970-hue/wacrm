@@ -84,9 +84,15 @@ interface WhatsAppMessage {
    * to advance the per-contact run.
    */
   interactive?: {
-    type: 'button_reply' | 'list_reply'
+    type: 'button_reply' | 'list_reply' | 'call_permission_reply'
     button_reply?: { id: string; title: string }
     list_reply?: { id: string; title: string; description?: string }
+    call_permission_reply?: {
+      response?: 'accept' | 'reject'
+      is_permanent?: boolean
+      expiration_timestamp?: string
+      response_source?: string
+    }
   }
   /**
    * Set when the customer taps a QUICK_REPLY button on a *template*
@@ -119,6 +125,22 @@ interface MetaStatusError {
   href?: string
 }
 
+/** One entry of Meta's `calls` webhook array. */
+interface MetaWebhookCall {
+  id: string
+  from?: string
+  to?: string
+  event?: 'connect' | 'terminate' | string
+  status?: string
+  direction?: 'inbound' | 'outbound' | 'USER_INITIATED' | 'BUSINESS_INITIATED' | string
+  timestamp?: string
+  session?: {
+    sdp_type?: 'offer' | 'answer'
+    sdp?: string
+  }
+  errors?: MetaStatusError[]
+}
+
 interface WhatsAppWebhookEntry {
   id: string
   changes: Array<{
@@ -149,6 +171,7 @@ interface WhatsAppWebhookEntry {
          */
         errors?: MetaStatusError[]
       }>
+      calls?: MetaWebhookCall[]
     }
     field: string
   }>
@@ -345,6 +368,17 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
       }
 
       const value = change.value
+
+      // Handle WhatsApp Calling API lifecycle events (connect / terminate)
+      if (change.field === 'calls' || (value.calls && value.calls.length > 0)) {
+        await handleCallsWebhook(
+          value.metadata?.phone_number_id,
+          value.metadata?.display_phone_number,
+          value.calls ?? [],
+          value.contacts,
+        )
+        continue
+      }
 
       // Handle status updates
       if (value.statuses) {
@@ -656,6 +690,29 @@ async function processMessage(
   if (message.type === 'reaction') {
     await handleReaction(message, conversation.id, contactRecord.id)
     return
+  }
+
+  // Persist customer call_permission_reply consent on the contact record so
+  // outbound WhatsApp calls unlock automatically inside the CRM.
+  if (
+    message.type === 'interactive' &&
+    message.interactive?.type === 'call_permission_reply' &&
+    message.interactive.call_permission_reply
+  ) {
+    const reply = message.interactive.call_permission_reply
+    const granted = reply.response === 'accept'
+    const expIso = reply.expiration_timestamp
+      ? metaTimestampToIso(reply.expiration_timestamp)
+      : null
+    await supabaseAdmin()
+      .from('contacts')
+      .update({
+        call_permission_status: granted ? 'granted' : 'denied',
+        call_permission_is_permanent: Boolean(reply.is_permanent),
+        call_permission_expires_at: expIso,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', contactRecord.id)
   }
 
   // Parse message content based on type
@@ -1113,6 +1170,20 @@ async function parseMessageContent(
       return { ...empty, contentText: message.reaction?.emoji || null }
 
     case 'interactive': {
+      // Customer response to an interactive call permission request
+      if (message.interactive?.type === 'call_permission_reply') {
+        const perm = message.interactive.call_permission_reply
+        const label =
+          perm?.response === 'accept'
+            ? 'Allowed WhatsApp voice calls'
+            : 'Declined WhatsApp voice calls'
+        return {
+          ...empty,
+          contentText: label,
+          interactiveReplyId: `call_permission:${perm?.response ?? 'unknown'}`,
+        }
+      }
+
       // The customer tapped a reply button or a list row on a message
       // we previously sent. Meta delivers `interactive.button_reply` for
       // 3-button messages and `interactive.list_reply` for list messages.
@@ -1479,5 +1550,204 @@ async function recordInboundLeadAttribution(params: {
     }
   } catch (err) {
     console.warn('[webhook] lead attribution skipped:', err)
+  }
+}
+
+/**
+ * Handle WhatsApp Business Calling API webhook lifecycle events
+ * (`connect` and `terminate`) under `field === "calls"`.
+ * Inserts/updates `whatsapp_calls` so browser clients receive realtime
+ * ring alerts, SDP signaling offers/answers, and final call analytics.
+ */
+async function handleCallsWebhook(
+  phoneNumberId: string | undefined,
+  displayPhoneNumber: string | undefined,
+  calls: MetaWebhookCall[],
+  contacts?: WhatsAppWebhookEntry['changes'][number]['value']['contacts'],
+) {
+  if (!phoneNumberId || calls.length === 0) return
+
+  const db = supabaseAdmin()
+  const { data: configRows, error: configError } = await db
+    .from('whatsapp_config')
+    .select('account_id, user_id')
+    .eq('phone_number_id', phoneNumberId)
+
+  if (configError || !configRows || configRows.length !== 1) {
+    console.error(
+      '[webhook/calls] config lookup failed for phone_number_id:',
+      phoneNumberId,
+      configError,
+    )
+    return
+  }
+
+  const config = configRows[0] as { account_id: string; user_id: string }
+
+  for (const call of calls) {
+    if (!call.id) continue
+
+    const rawDir = (call.direction ?? '').toLowerCase()
+    const isOutbound =
+      rawDir === 'outbound' ||
+      rawDir === 'business_initiated' ||
+      call.session?.sdp_type === 'answer'
+    const direction = isOutbound ? 'outbound' : 'inbound'
+
+    const customerPhoneRaw = isOutbound ? call.to : call.from
+    const normalizedCustomerPhone = customerPhoneRaw
+      ? normalizePhone(customerPhoneRaw)
+      : ''
+
+    // Resolve or create CRM contact + conversation so call assignment &
+    // analytics always tie back to the customer thread.
+    let contactId: string | null = null
+    let conversationId: string | null = null
+    let conversationAssignedAgentId: string | null = null
+
+    if (normalizedCustomerPhone) {
+      const contactMeta = contacts?.find(
+        (c) => normalizePhone(c.wa_id ?? '') === normalizedCustomerPhone,
+      ) ?? contacts?.[0]
+
+      const identity: WaIdentity = {
+        phone: normalizedCustomerPhone,
+        name: contactMeta?.profile?.name ?? '',
+        waUserId: contactMeta?.user_id ?? null,
+        waParentUserId: contactMeta?.parent_user_id ?? null,
+        waUsername: contactMeta?.profile?.username ?? null,
+      }
+
+      const contactOutcome = await findOrCreateContact(
+        config.account_id,
+        config.user_id,
+        identity,
+      )
+      if (contactOutcome) {
+        contactId = contactOutcome.contact.id
+        const convOutcome = await findOrCreateConversation(
+          config.account_id,
+          config.user_id,
+          contactId!,
+        )
+        if (convOutcome) {
+          conversationId = convOutcome.conversation.id
+          conversationAssignedAgentId =
+            convOutcome.conversation.assigned_agent_id ?? null
+        }
+      }
+    }
+
+    const eventIso =
+      (call.timestamp ? metaTimestampToIso(call.timestamp) : null) ??
+      new Date().toISOString()
+
+    const { data: existingCall } = await db
+      .from('whatsapp_calls')
+      .select('*')
+      .eq('account_id', config.account_id)
+      .eq('wacid', call.id)
+      .maybeSingle()
+
+    const isTerminate =
+      call.event === 'terminate' ||
+      call.status === 'ended' ||
+      call.status === 'failed' ||
+      call.status === 'FAILED'
+
+    if (isTerminate) {
+      const answeredAt = existingCall?.answered_at
+        ? new Date(existingCall.answered_at as string)
+        : null
+      const endedAt = new Date(eventIso)
+      const durationSeconds = answeredAt
+        ? Math.max(0, Math.round((endedAt.getTime() - answeredAt.getTime()) / 1000))
+        : 0
+
+      const err = call.errors?.[0]
+      let finalStatus: string
+      if (existingCall?.status === 'rejected') {
+        finalStatus = 'rejected'
+      } else if (answeredAt) {
+        finalStatus = 'completed'
+      } else if (err || call.status === 'failed' || call.status === 'FAILED') {
+        finalStatus = 'failed'
+      } else {
+        finalStatus = 'missed'
+      }
+
+      if (existingCall) {
+        await db
+          .from('whatsapp_calls')
+          .update({
+            status: finalStatus,
+            ended_at: eventIso,
+            duration_seconds: durationSeconds,
+            end_reason: call.status || call.event || 'terminate',
+            error_code: err?.code ?? null,
+            error_message: err?.error_data?.details ?? err?.message ?? err?.title ?? null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', existingCall.id)
+      } else {
+        await db.from('whatsapp_calls').insert({
+          account_id: config.account_id,
+          contact_id: contactId,
+          conversation_id: conversationId,
+          phone_number_id: phoneNumberId,
+          wacid: call.id,
+          direction,
+          from_number: call.from ?? normalizedCustomerPhone ?? '',
+          to_number: call.to ?? displayPhoneNumber ?? '',
+          status: finalStatus,
+          assigned_agent_id: conversationAssignedAgentId,
+          started_at: eventIso,
+          ended_at: eventIso,
+          duration_seconds: 0,
+          end_reason: call.status || call.event || 'terminate',
+          error_code: err?.code ?? null,
+          error_message: err?.error_data?.details ?? err?.message ?? err?.title ?? null,
+        })
+      }
+      continue
+    }
+
+    // `connect` event
+    if (isOutbound && existingCall) {
+      // Meta answered an outbound call with the customer's SDP Answer
+      await db
+        .from('whatsapp_calls')
+        .update({
+          status: 'connected',
+          sdp_answer: call.session?.sdp ?? existingCall.sdp_answer,
+          answered_at: existingCall.answered_at ?? eventIso,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existingCall.id)
+    } else if (!existingCall) {
+      // Inbound call arriving with Meta's SDP Offer
+      await db.from('whatsapp_calls').insert({
+        account_id: config.account_id,
+        contact_id: contactId,
+        conversation_id: conversationId,
+        phone_number_id: phoneNumberId,
+        wacid: call.id,
+        direction,
+        from_number: call.from ?? normalizedCustomerPhone ?? '',
+        to_number: call.to ?? displayPhoneNumber ?? '',
+        status: 'ringing',
+        assigned_agent_id: conversationAssignedAgentId,
+        sdp_offer: call.session?.sdp ?? null,
+        started_at: eventIso,
+      })
+    } else {
+      await db
+        .from('whatsapp_calls')
+        .update({
+          sdp_offer: call.session?.sdp ?? existingCall.sdp_offer,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existingCall.id)
+    }
   }
 }
