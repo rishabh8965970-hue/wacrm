@@ -558,6 +558,44 @@ function InboxPageInner() {
     [activeConversation]
   );
 
+  const handleTogglePin = useCallback(
+    async (conv: Conversation) => {
+      const prevPinnedAt = conv.pinned_at ?? null;
+      const nextPinnedAt = prevPinnedAt ? null : new Date().toISOString();
+
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === conv.id ? { ...c, pinned_at: nextPinnedAt } : c
+        )
+      );
+      setActiveConversation((prev) =>
+        prev?.id === conv.id ? { ...prev, pinned_at: nextPinnedAt } : prev
+      );
+
+      const { error } = await createClient()
+        .from("conversations")
+        .update({ pinned_at: nextPinnedAt })
+        .eq("id", conv.id);
+
+      if (error) {
+        console.error("Failed to update pin:", error);
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === conv.id ? { ...c, pinned_at: prevPinnedAt } : c
+          )
+        );
+        setActiveConversation((prev) =>
+          prev?.id === conv.id ? { ...prev, pinned_at: prevPinnedAt } : prev
+        );
+        toast.error("Failed to update chat pin");
+        return;
+      }
+
+      toast.success(nextPinnedAt ? "Chat pinned to top" : "Chat unpinned");
+    },
+    []
+  );
+
   // On mobile (<lg) we show a SINGLE pane — either the list or the
   // thread — rather than cramming both side-by-side. Selecting a
   // conversation slides the thread in; the thread's back button pops
@@ -593,6 +631,7 @@ function InboxPageInner() {
             onSelect={handleSelectConversation}
             conversations={conversations}
             onConversationsLoaded={handleConversationsLoaded}
+            onTogglePin={handleTogglePin}
             resyncToken={resyncToken}
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
           />
@@ -624,6 +663,7 @@ function InboxPageInner() {
             onUpdateMessage={handleUpdateMessage}
             onStatusChange={handleStatusChange}
             onAssignChange={handleAssignChange}
+            onTogglePin={handleTogglePin}
             onBack={handleCloseConversation}
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}
