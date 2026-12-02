@@ -31,7 +31,6 @@ import {
   PhoneCall,
   ShieldCheck,
 } from "lucide-react";
-import { toast } from "sonner";
 import { useOptionalCallManager } from "@/components/calls/call-manager-provider";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useTranslations } from "next-intl";
