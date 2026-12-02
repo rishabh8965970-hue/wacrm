@@ -221,6 +221,14 @@ export function ConversationList({
   );
 
   const activeFilter = FILTER_OPTIONS.find((o) => o.value === filter);
+  const totalUnreadMessages = useMemo(
+    () =>
+      conversations.reduce(
+        (sum, conv) => sum + (conv.unread_count > 0 ? conv.unread_count : 0),
+        0
+      ),
+    [conversations]
+  );
 
   return (
     // w-full on mobile so the list occupies the whole viewport when it's
@@ -265,6 +273,22 @@ export function ConversationList({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {totalUnreadMessages > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setFilter((prev) => (prev === "unread" ? "all" : "unread"))
+              }
+              title={t("filterUnread")}
+              className={cn(
+                "ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#25D366] px-2 text-xs font-bold text-[#0b141a] shadow-sm transition-opacity hover:opacity-90",
+                filter === "unread" && "ring-2 ring-[#25D366]/50 ring-offset-1 ring-offset-card"
+              )}
+            >
+              {totalUnreadMessages > 99 ? "99+" : totalUnreadMessages}
+            </button>
+          )}
 
           {tags.length > 0 && (
             <DropdownMenu>
