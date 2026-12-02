@@ -36,7 +36,7 @@ export function useTotalUnread(): number {
       for (const row of data as { id: string; unread_count: number }[]) {
         const n = row.unread_count ?? 0;
         map.set(row.id, n);
-        if (n > 0) sum += 1;
+        if (n > 0) sum += n;
       }
       countsRef.current = map;
       setTotal(sum);
@@ -58,7 +58,7 @@ export function useTotalUnread(): number {
           }
           // Recompute — cheap, conversations per user stay small.
           let sum = 0;
-          for (const n of map.values()) if (n > 0) sum += 1;
+          for (const n of map.values()) if (n > 0) sum += n;
           setTotal(sum);
         },
       )
