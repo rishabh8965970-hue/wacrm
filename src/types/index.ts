@@ -185,6 +185,7 @@ export interface Conversation {
   last_inbound_at?: string | null;
   last_reply_at?: string | null;
   closed_at?: string | null;
+   pinned_at?: string | null;
   created_at: string;
   updated_at: string;
   contact?: Contact;
