@@ -289,7 +289,7 @@ export function ConversationList({
               }
               title={t("filterUnread")}
               className={cn(
-                "ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#25D366] px-2 text-xs font-bold text-[#0b141a] shadow-sm transition-opacity hover:opacity-90",
+                "ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[11px] font-bold text-[#0b141a] shadow-sm transition-opacity hover:opacity-90",
                 filter === "unread" && "ring-2 ring-[#25D366]/50 ring-offset-1 ring-offset-card"
               )}
             >
@@ -528,7 +528,7 @@ function ConversationItem({
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
             {conversation.unread_count > 0 && (
-              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-xs font-bold text-[#0b141a] shadow-sm">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[11px] font-bold text-[#0b141a] shadow-sm">
                 {conversation.unread_count}
               </span>
             )}
