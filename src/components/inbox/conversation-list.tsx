@@ -10,7 +10,7 @@ import {
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X } from "lucide-react";
+import { Search, ChevronDown, X, Pin } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ interface ConversationListProps {
   onSelect: (conversation: Conversation) => void;
   conversations: Conversation[];
   onConversationsLoaded: (conversations: Conversation[]) => void;
+  onTogglePin?: (conversation: Conversation) => void;
   /**
    * Increment to force the fetch effect below to refire. The parent
    * bumps this on realtime reconnect / tab visibility → visible so the
@@ -50,6 +51,7 @@ export function ConversationList({
   onSelect,
   conversations,
   onConversationsLoaded,
+  onTogglePin,
   resyncToken = 0,
   initialFilter = "all",
 }: ConversationListProps) {
@@ -191,9 +193,17 @@ export function ConversationList({
     }
 
     return [...result].sort((a, b) => {
+      const aPinned = a.pinned_at ? 1 : 0;
+      const bPinned = b.pinned_at ? 1 : 0;
+      if (aPinned !== bPinned) return bPinned - aPinned;
       const aUnread = (a.unread_count ?? 0) > 0 ? 1 : 0;
       const bUnread = (b.unread_count ?? 0) > 0 ? 1 : 0;
       if (aUnread !== bUnread) return bUnread - aUnread;
+      if (aPinned && bPinned && a.pinned_at !== b.pinned_at) {
+        return (
+          new Date(b.pinned_at!).getTime() - new Date(a.pinned_at!).getTime()
+        );
+      }
       const aTime = a.last_message_at ? new Date(a.last_message_at).getTime() : 0;
       const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
       return bTime - aTime;
@@ -447,6 +457,7 @@ export function ConversationList({
                 conversation={conv}
                 isActive={conv.id === activeConversationId}
                 onSelect={handleSelect}
+                onTogglePin={onTogglePin}
                 t={t}
               />
             ))}
@@ -461,6 +472,7 @@ interface ConversationItemProps {
   conversation: Conversation;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
+  onTogglePin?: (conversation: Conversation) => void;
   t: ReturnType<typeof useTranslations>;
 }
 
@@ -468,11 +480,13 @@ function ConversationItem({
   conversation,
   isActive,
   onSelect,
+  onTogglePin,
   t,
 }: ConversationItemProps) {
   const contact = conversation.contact;
   const displayName = contact?.name || contact?.phone || t("unknown");
   const initials = displayName.charAt(0).toUpperCase();
+  const isPinned = Boolean(conversation.pinned_at);
 
   const handleClick = useCallback(() => {
     onSelect(conversation);
@@ -485,63 +499,85 @@ function ConversationItem({
     : "";
 
   return (
-    <button
-      onClick={handleClick}
+    <div
       className={cn(
-        "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
+        "group relative flex w-full items-start gap-1 pr-2 transition-colors hover:bg-muted/50",
         isActive && "border-l-2 border-primary bg-muted/70"
       )}
     >
-      {/* Avatar */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
-        {contact?.avatar_url ? (
-          <img
-            src={contact.avatar_url}
-            alt={displayName}
-            className="h-10 w-10 rounded-full object-cover"
-          />
-        ) : (
-          initials
-        )}
-      </div>
-
-      {/* Content */}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {displayName}
-          </span>
-          <span
-            className={cn(
-              "shrink-0 text-[10px]",
-              conversation.unread_count > 0
-                ? "font-medium text-[#25D366]"
-                : "text-muted-foreground"
-            )}
-          >
-            {timeAgo}
-          </span>
+      <button
+        type="button"
+        onClick={handleClick}
+        className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 text-left"
+      >
+        {/* Avatar */}
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+          {contact?.avatar_url ? (
+            <img
+              src={contact.avatar_url}
+              alt={displayName}
+              className="h-10 w-10 rounded-full object-cover"
+            />
+          ) : (
+            initials
+          )}
         </div>
-        <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-muted-foreground">
-            {conversation.last_message_text || t("noMessagesYet")}
-          </p>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {conversation.unread_count > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[11px] font-bold text-[#0b141a] shadow-sm">
-                {conversation.unread_count}
-              </span>
-            )}
+
+        {/* Content */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-medium text-foreground">
+              {displayName}
+            </span>
             <span
               className={cn(
-                "h-2 w-2 rounded-full",
-                STATUS_COLORS[conversation.status]
+                "shrink-0 text-[10px]",
+                conversation.unread_count > 0
+                  ? "font-medium text-[#25D366]"
+                  : "text-muted-foreground"
               )}
-              title={conversation.status}
-            />
+            >
+              {timeAgo}
+            </span>
+          </div>
+          <div className="mt-0.5 flex items-center justify-between gap-2">
+            <p className="truncate text-xs text-muted-foreground">
+              {conversation.last_message_text || t("noMessagesYet")}
+            </p>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {conversation.unread_count > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[11px] font-bold text-[#0b141a] shadow-sm">
+                  {conversation.unread_count}
+                </span>
+              )}
+              <span
+                className={cn(
+                  "h-2 w-2 rounded-full",
+                  STATUS_COLORS[conversation.status]
+                )}
+                title={conversation.status}
+              />
+            </div>
           </div>
         </div>
-      </div>
-    </button>
+      </button>
+
+      {onTogglePin && (
+        <button
+          type="button"
+          onClick={() => onTogglePin(conversation)}
+          aria-label={isPinned ? "Unpin chat" : "Pin chat"}
+          title={isPinned ? "Unpin chat" : "Pin chat to top"}
+          className={cn(
+            "mt-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-opacity",
+            isPinned
+              ? "text-[#25D366] opacity-100 hover:bg-muted"
+              : "text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground group-hover:opacity-100 focus:opacity-100"
+          )}
+        >
+          <Pin className={cn("h-3.5 w-3.5", isPinned && "fill-current")} />
+        </button>
+      )}
+    </div>
   );
 }
