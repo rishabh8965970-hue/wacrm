@@ -32,6 +32,15 @@ import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { TeamCard } from '@/components/dashboard/team-card'
 
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
+type DashboardTab = 'overview' | 'operations' | 'meta'
+
+function parseDashboardTab(raw: string | null): DashboardTab {
+  if (raw === 'operations' || raw === 'meta') return raw
+  return 'overview'
+}
+
 const POLL_MS = 60_000
 const REALTIME_DEBOUNCE_MS = 2_000
 
@@ -48,6 +57,7 @@ function DashboardPageInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const range = parseOverviewRange(searchParams.get('range'))
+  const tab = parseDashboardTab(searchParams.get('tab'))
   const { defaultCurrency, profile } = useAuth()
 
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
@@ -121,6 +131,17 @@ function DashboardPageInner() {
     [router, searchParams],
   )
 
+  const handleTabChange = useCallback(
+    (next: string) => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (next === 'overview') params.delete('tab')
+      else params.set('tab', next)
+      const qs = params.toString()
+      router.replace(qs ? `/dashboard?${qs}` : '/dashboard', { scroll: false })
+    },
+    [router, searchParams],
+  )
+
   const data = overview?.days === range ? overview : null
 
   const onlineCount = useMemo(
@@ -143,7 +164,7 @@ function DashboardPageInner() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <OverviewHeader
         data={data}
         now={now}
@@ -156,25 +177,41 @@ function DashboardPageInner() {
         <SetupChecklist setup={data.setup} />
       ) : (
         <>
-          <AttentionRow data={data} now={now} onlineCount={onlineCount} />
-          <KpiRow data={data} currency={defaultCurrency} />
-
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <MessageVolumeCard data={data} />
-            <ReplyQueueCard data={data} now={now} />
+          <div className="overflow-x-auto pb-1">
+            <Tabs value={tab} onValueChange={handleTabChange}>
+              <TabsList aria-label="Dashboard sections">
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsTrigger value="operations">Pipeline &amp; Activity</TabsTrigger>
+                <TabsTrigger value="meta">Meta Spend &amp; Wallet</TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-            <PipelineCard data={data} currency={defaultCurrency} />
-            <TeamCard data={data} now={now} />
-            <div className="lg:col-span-2 2xl:col-span-1">
-              <CampaignsCard data={data} />
+          {tab === 'overview' && (
+            <div className="space-y-5">
+              <AttentionRow data={data} now={now} onlineCount={onlineCount} />
+              <KpiRow data={data} currency={defaultCurrency} compact />
+
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+                <MessageVolumeCard data={data} />
+                <ReplyQueueCard data={data} now={now} />
+              </div>
             </div>
-          </div>
+          )}
 
-          <MetaUsageCard range={range} />
+          {tab === 'operations' && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <PipelineCard data={data} currency={defaultCurrency} />
+                <TeamCard data={data} now={now} />
+                <CampaignsCard data={data} />
+              </div>
 
-          <ActivityFeed items={activity} loading={activityLoading} />
+              <ActivityFeed items={activity} loading={activityLoading} />
+            </div>
+          )}
+
+          {tab === 'meta' && <MetaUsageCard range={range} />}
         </>
       )}
     </div>
