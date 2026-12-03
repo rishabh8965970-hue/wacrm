@@ -177,9 +177,12 @@ function DashboardPageInner() {
         <SetupChecklist setup={data.setup} />
       ) : (
         <>
-          <div className="overflow-x-auto pb-1">
+          <div>
             <Tabs value={tab} onValueChange={handleTabChange}>
-              <TabsList aria-label="Dashboard sections">
+              <TabsList
+                aria-label="Dashboard sections"
+                className="h-auto w-full flex-wrap justify-start gap-1 sm:w-auto"
+              >
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="operations">Pipeline &amp; Activity</TabsTrigger>
                 <TabsTrigger value="meta">Meta Spend &amp; Wallet</TabsTrigger>
@@ -201,10 +204,12 @@ function DashboardPageInner() {
 
           {tab === 'operations' && (
             <div className="space-y-5">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                 <PipelineCard data={data} currency={defaultCurrency} />
                 <TeamCard data={data} now={now} />
-                <CampaignsCard data={data} />
+                <div className="lg:col-span-2 2xl:col-span-1">
+                  <CampaignsCard data={data} />
+                </div>
               </div>
 
               <ActivityFeed items={activity} loading={activityLoading} />
