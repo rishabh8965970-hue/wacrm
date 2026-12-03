@@ -36,23 +36,26 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-6 text-slate-900">
-      <header className="mx-auto flex w-full max-w-md items-center justify-between text-xs font-medium text-slate-600">
-        <Link href="/" className="flex items-center gap-2 text-slate-900">
+    <div className="flex min-h-dvh flex-col justify-between overflow-x-clip bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-5 text-slate-900 sm:py-6">
+      <header className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600">
+        <Link href="/" className="flex shrink-0 items-center gap-2 text-slate-900">
           <BrandLogo className="h-7 w-7" />
-          <span className="font-bold">ChatStack WhatsApp CRM</span>
+          <span className="font-bold">ChatStack</span>
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 whitespace-nowrap sm:gap-4">
           <Link href="/" className="hover:text-emerald-700">
             Home
           </Link>
           <Link href="/pricing" className="hover:text-emerald-700">
             Pricing
           </Link>
+          <Link href="/login" className="hover:text-emerald-700">
+            Login
+          </Link>
         </div>
       </header>
 
-      <div className="mx-auto my-8 w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-emerald-950/5">
+      <div className="mx-auto my-5 w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-emerald-950/5 sm:my-8 sm:p-8">
         {success ? (
           <div className="text-center">
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -107,7 +110,7 @@ export default function ForgotPasswordPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 sm:text-sm"
                   />
                 </div>
               </div>
