@@ -6,17 +6,21 @@ import { format } from 'date-fns';
 import {
   Ban,
   Building2,
+  CalendarPlus,
   CheckCircle2,
   Clock,
   CreditCard,
   Crown,
+  Gift,
   IndianRupee,
   Loader2,
   MessageSquare,
   PhoneCall,
+  Power,
   RefreshCw,
   Search,
   ShieldAlert,
+  Trash2,
   Users,
   Wifi,
   WifiOff,
@@ -128,6 +132,11 @@ export default function SuperAdminPage() {
   const [tenants, setTenants] = useState<AdminTenant[]>([]);
   const [payments, setPayments] = useState<AdminPayment[]>([]);
 
+  // Global Signup Default Controls
+  const [autoFreeTrial, setAutoFreeTrial] = useState(true);
+  const [defaultTrialDays, setDefaultTrialDays] = useState('7');
+  const [savingGlobalSettings, setSavingGlobalSettings] = useState(false);
+
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<TenantFilter>('all');
 
@@ -135,10 +144,15 @@ export default function SuperAdminPage() {
   const [editingTenant, setEditingTenant] = useState<AdminTenant | null>(null);
   const [planDraft, setPlanDraft] = useState<BillingPlanId>('growth');
   const [statusDraft, setStatusDraft] = useState<BillingStatus>('active');
-  const [extendDaysDraft, setExtendDaysDraft] = useState<string>('0');
+  const [extraDaysDraft, setExtraDaysDraft] = useState<string>('0');
   const [suspendedDraft, setSuspendedDraft] = useState(false);
   const [reasonDraft, setReasonDraft] = useState('');
   const [savingTenant, setSavingTenant] = useState(false);
+
+  // Delete Tenant Confirmation Dialog State
+  const [deletingTenant, setDeletingTenant] = useState<AdminTenant | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingBusy, setDeletingBusy] = useState(false);
 
   const loadOverview = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -151,6 +165,10 @@ export default function SuperAdminPage() {
         summary?: AdminSummary;
         tenants?: AdminTenant[];
         payments?: AdminPayment[];
+        platformSettings?: {
+          autoFreeTrialEnabled: boolean;
+          defaultTrialDays: number;
+        };
         error?: string;
       };
       if (!res.ok) {
@@ -159,6 +177,10 @@ export default function SuperAdminPage() {
       setSummary(data.summary ?? null);
       setTenants(data.tenants ?? []);
       setPayments(data.payments ?? []);
+      if (data.platformSettings) {
+        setAutoFreeTrial(Boolean(data.platformSettings.autoFreeTrialEnabled));
+        setDefaultTrialDays(String(data.platformSettings.defaultTrialDays ?? 7));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load data');
     } finally {
@@ -176,11 +198,51 @@ export default function SuperAdminPage() {
     void loadOverview(false);
   }, [profileLoading, profile?.is_super_admin, loadOverview]);
 
+  const handleSaveGlobalTrialSetting = async (
+    nextAutoTrial: boolean,
+    daysStr: string,
+  ) => {
+    setSavingGlobalSettings(true);
+    try {
+      const parsedDays = Math.max(
+        1,
+        Math.min(Number.parseInt(daysStr || '7', 10) || 7, 365),
+      );
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          autoFreeTrialEnabled: nextAutoTrial,
+          defaultTrialDays: parsedDays,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        autoFreeTrialEnabled?: boolean;
+        defaultTrialDays?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not save signup trial setting');
+      }
+      setAutoFreeTrial(Boolean(data.autoFreeTrialEnabled));
+      setDefaultTrialDays(String(data.defaultTrialDays ?? parsedDays));
+      toast.success(
+        data.autoFreeTrialEnabled
+          ? `New signups will get ${data.defaultTrialDays} days Free Trial`
+          : 'Auto Free Trial disabled for new signups',
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Save failed');
+    } finally {
+      setSavingGlobalSettings(false);
+    }
+  };
+
   const openManageDialog = (t: AdminTenant) => {
     setEditingTenant(t);
     setPlanDraft(t.effective.planId);
     setStatusDraft(t.effective.status);
-    setExtendDaysDraft('0');
+    setExtraDaysDraft('0');
     setSuspendedDraft(t.isSuspended);
     setReasonDraft(t.suspendedReason || '');
   };
@@ -189,13 +251,17 @@ export default function SuperAdminPage() {
     if (!editingTenant) return;
     setSavingTenant(true);
     try {
+      const extendDays = Math.max(
+        0,
+        Number.parseInt(extraDaysDraft || '0', 10) || 0,
+      );
       const res = await fetch(`/api/admin/tenants/${editingTenant.accountId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           planId: planDraft,
           status: statusDraft,
-          extendDays: Number.parseInt(extendDaysDraft || '0', 10) || 0,
+          extendDays,
           isSuspended: suspendedDraft,
           suspendedReason: suspendedDraft ? reasonDraft : null,
         }),
@@ -211,6 +277,56 @@ export default function SuperAdminPage() {
       toast.error(err instanceof Error ? err.message : 'Update failed');
     } finally {
       setSavingTenant(false);
+    }
+  };
+
+  const handleToggleActiveStatus = async (t: AdminTenant) => {
+    const nextSuspended = !t.isSuspended;
+    try {
+      const res = await fetch(`/api/admin/tenants/${t.accountId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          isSuspended: nextSuspended,
+          suspendedReason: nextSuspended ? 'Deactivated by Super Admin' : null,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || 'Status update failed');
+      toast.success(
+        nextSuspended
+          ? `${t.workspaceName} ID deactivated`
+          : `${t.workspaceName} ID activated`,
+      );
+      await loadOverview(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Action failed');
+    }
+  };
+
+  const handleQuickTrialAction = async (t: AdminTenant, giveTrial: boolean) => {
+    try {
+      const trialDays = Math.max(
+        1,
+        Number.parseInt(defaultTrialDays || '7', 10) || 7,
+      );
+      const res = await fetch(`/api/admin/tenants/${t.accountId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          giveTrial ? { grantTrialDays: trialDays } : { disableTrial: true },
+        ),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || 'Trial update failed');
+      toast.success(
+        giveTrial
+          ? `${trialDays}-day Free Trial granted to ${t.workspaceName}`
+          : `Free Trial removed for ${t.workspaceName}`,
+      );
+      await loadOverview(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Action failed');
     }
   };
 
@@ -230,6 +346,32 @@ export default function SuperAdminPage() {
       await loadOverview(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to extend');
+    }
+  };
+
+  const handleConfirmDeleteTenant = async () => {
+    if (!deletingTenant) return;
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      toast.error('Please type DELETE to confirm');
+      return;
+    }
+    setDeletingBusy(true);
+    try {
+      const res = await fetch(`/api/admin/tenants/${deletingTenant.accountId}`, {
+        method: 'DELETE',
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to delete workspace');
+      }
+      toast.success(`Deleted ${deletingTenant.workspaceName} (${deletingTenant.ownerEmail})`);
+      setDeletingTenant(null);
+      setDeleteConfirmText('');
+      await loadOverview(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      setDeletingBusy(false);
     }
   };
 
@@ -320,8 +462,8 @@ export default function SuperAdminPage() {
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Manage all customer workspaces, user signups, subscriptions, free trials,
-            and Razorpay revenue across ChatStack.
+            Activate or deactivate client IDs, decide Free Trials, extend plans with
+            custom extra days, or delete accounts permanently.
           </p>
         </div>
 
@@ -346,6 +488,78 @@ export default function SuperAdminPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Global New-Signup Free Trial Control */}
+      <Card>
+        <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+              <Gift className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="auto-free-trial-switch" className="text-base font-semibold">
+                  New Signups Free Trial
+                </Label>
+                <Badge
+                  variant="outline"
+                  className={
+                    autoFreeTrial
+                      ? 'border-[#25D366]/40 bg-[#25D366]/15 text-[#25D366]'
+                      : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                  }
+                >
+                  {autoFreeTrial
+                    ? `Enabled (${defaultTrialDays} days)`
+                    : 'Disabled (Paid / Manual only)'}
+                </Badge>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Control whether newly signed-up customers automatically get a Free
+                Trial or start expired until you activate their plan or they pay.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 self-end sm:self-center">
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="default-trial-days" className="text-xs text-muted-foreground">
+                Trial Days:
+              </Label>
+              <Input
+                id="default-trial-days"
+                type="number"
+                min={1}
+                max={365}
+                value={defaultTrialDays}
+                onChange={(e) => setDefaultTrialDays(e.target.value)}
+                className="h-8 w-18 text-xs"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={savingGlobalSettings}
+                onClick={() =>
+                  void handleSaveGlobalTrialSetting(autoFreeTrial, defaultTrialDays)
+                }
+                className="h-8 text-xs"
+              >
+                Save Days
+              </Button>
+            </div>
+
+            <Switch
+              id="auto-free-trial-switch"
+              checked={autoFreeTrial}
+              disabled={savingGlobalSettings}
+              onCheckedChange={(checked) =>
+                void handleSaveGlobalTrialSetting(checked, defaultTrialDays)
+              }
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       {/* 4 Overview KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -386,7 +600,7 @@ export default function SuperAdminPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground">
-              Trials &amp; Expired
+              Trials &amp; Deactivated
             </CardTitle>
             <Clock className="h-4 w-4 text-amber-400" />
           </CardHeader>
@@ -394,7 +608,7 @@ export default function SuperAdminPage() {
             <div className="text-2xl font-bold">{summary?.activeTrials ?? 0}</div>
             <p className="mt-1 text-xs text-muted-foreground">
               {summary?.expiredCount ?? 0} expired · {summary?.suspendedCount ?? 0}{' '}
-              suspended
+              deactivated
             </p>
           </CardContent>
         </Card>
@@ -436,8 +650,8 @@ export default function SuperAdminPage() {
               <div>
                 <CardTitle className="text-base">All Registered Clients</CardTitle>
                 <CardDescription>
-                  View signups, active plans, WhatsApp connectivity, and upgrade or
-                  extend customer subscriptions.
+                  Activate/deactivate IDs, toggle Free Trial, extend plans with extra
+                  days, or delete accounts.
                 </CardDescription>
               </div>
 
@@ -465,7 +679,7 @@ export default function SuperAdminPage() {
                         : 'bg-muted text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {chip}
+                    {chip === 'suspended' ? 'deactivated' : chip}
                   </button>
                 ))}
               </div>
@@ -484,13 +698,19 @@ export default function SuperAdminPage() {
                         <TableHead>Client / Workspace</TableHead>
                         <TableHead>WhatsApp API</TableHead>
                         <TableHead>Usage</TableHead>
-                        <TableHead>Subscription Plan</TableHead>
+                        <TableHead>Plan &amp; Status</TableHead>
                         <TableHead className="text-right">Controls</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredTenants.map((tenant) => {
                         const isSelf = tenant.accountId === myAccountId;
+                        const canControl = !isSelf && !tenant.isSuperAdminOwner;
+                        const isOnTrial =
+                          tenant.effective.planId === 'trial' &&
+                          tenant.effective.status === 'trialing' &&
+                          tenant.effective.isActive;
+
                         return (
                           <TableRow key={tenant.accountId}>
                             <TableCell>
@@ -507,12 +727,19 @@ export default function SuperAdminPage() {
                                       Owner
                                     </Badge>
                                   )}
-                                  {tenant.isSuspended && (
+                                  {tenant.isSuspended ? (
                                     <Badge
                                       variant="destructive"
                                       className="px-1.5 py-0 text-[10px]"
                                     >
-                                      Suspended
+                                      Deactivated ID
+                                    </Badge>
+                                  ) : (
+                                    <Badge
+                                      variant="outline"
+                                      className="border-[#25D366]/40 bg-[#25D366]/10 px-1.5 py-0 text-[10px] text-[#25D366]"
+                                    >
+                                      Active ID
                                     </Badge>
                                   )}
                                 </div>
@@ -578,7 +805,7 @@ export default function SuperAdminPage() {
                                             (tenant.effective.planId === 'growth' ||
                                               tenant.effective.planId === 'business')
                                           ? 'border-[#25D366]/40 bg-[#25D366]/15 text-[#25D366]'
-                                          : tenant.effective.status === 'trialing'
+                                          : isOnTrial
                                             ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
                                             : 'border-border text-muted-foreground',
                                     )}
@@ -597,29 +824,87 @@ export default function SuperAdminPage() {
                             </TableCell>
 
                             <TableCell className="text-right">
-                              <div className="inline-flex items-center gap-1.5">
-                                {!tenant.isSuperAdminOwner && (
+                              {canControl ? (
+                                <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={tenant.isSuspended ? 'default' : 'outline'}
+                                    title={
+                                      tenant.isSuspended
+                                        ? 'Activate this ID'
+                                        : 'Deactivate this ID'
+                                    }
+                                    className={cn(
+                                      'h-7 px-2 text-xs',
+                                      tenant.isSuspended
+                                        ? 'bg-[#25D366] text-[#0b141a] hover:bg-[#1ebe5d]'
+                                        : 'text-amber-300 hover:text-amber-200',
+                                    )}
+                                    onClick={() => void handleToggleActiveStatus(tenant)}
+                                  >
+                                    <Power className="mr-1 h-3 w-3" />
+                                    {tenant.isSuspended ? 'Activate' : 'Deactivate'}
+                                  </Button>
+
                                   <Button
                                     type="button"
                                     size="sm"
                                     variant="outline"
+                                    title={
+                                      isOnTrial
+                                        ? 'Remove Free Trial'
+                                        : `Grant ${defaultTrialDays}d Free Trial`
+                                    }
+                                    className="h-7 px-2 text-xs"
+                                    onClick={() =>
+                                      void handleQuickTrialAction(tenant, !isOnTrial)
+                                    }
+                                  >
+                                    <Gift className="mr-1 h-3 w-3 text-amber-400" />
+                                    {isOnTrial ? 'End Trial' : 'Give Trial'}
+                                  </Button>
+
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    title="Extend validity +7 extra days"
                                     className="h-7 px-2 text-xs"
                                     onClick={() => void handleQuickExtend(tenant, 7)}
                                   >
                                     +7d
                                   </Button>
-                                )}
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="secondary"
-                                  disabled={isSelf}
-                                  className="h-7 px-2.5 text-xs"
-                                  onClick={() => openManageDialog(tenant)}
-                                >
-                                  {isSelf ? 'Current Owner' : 'Manage'}
-                                </Button>
-                              </div>
+
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="secondary"
+                                    className="h-7 px-2.5 text-xs"
+                                    onClick={() => openManageDialog(tenant)}
+                                  >
+                                    Manage
+                                  </Button>
+
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="destructive"
+                                    title="Permanently delete client ID and workspace"
+                                    className="h-7 w-7 p-0"
+                                    onClick={() => {
+                                      setDeletingTenant(tenant);
+                                      setDeleteConfirmText('');
+                                    }}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
+                              ) : (
+                                <Badge variant="secondary" className="text-xs">
+                                  Platform Owner
+                                </Badge>
+                              )}
                             </TableCell>
                           </TableRow>
                         );
@@ -708,7 +993,7 @@ export default function SuperAdminPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Manage Client Plan / Suspension Dialog */}
+      {/* Manage Client Plan / Extra Days / Activate-Deactivate Dialog */}
       <Dialog
         open={Boolean(editingTenant)}
         onOpenChange={(open) => {
@@ -717,7 +1002,7 @@ export default function SuperAdminPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Manage Client Subscription</DialogTitle>
+            <DialogTitle>Manage Client Account &amp; Plan</DialogTitle>
             <DialogDescription>
               {editingTenant?.workspaceName} ({editingTenant?.ownerEmail})
             </DialogDescription>
@@ -725,7 +1010,7 @@ export default function SuperAdminPage() {
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label>Subscription Plan</Label>
+              <Label>Subscription Plan / Free Trial</Label>
               <Select
                 value={planDraft}
                 onValueChange={(v) => {
@@ -738,8 +1023,8 @@ export default function SuperAdminPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="trial">7-Day Free Trial (₹0)</SelectItem>
-                  <SelectItem value="starter">Starter Workspace (₹0)</SelectItem>
+                  <SelectItem value="trial">Free Trial (All Growth Features)</SelectItem>
+                  <SelectItem value="starter">Starter Workspace (No Paid Features)</SelectItem>
                   <SelectItem value="growth">Growth &amp; Automation (₹999/mo)</SelectItem>
                   <SelectItem value="business">Business &amp; API (₹2,499/mo)</SelectItem>
                 </SelectContent>
@@ -748,7 +1033,7 @@ export default function SuperAdminPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Status</Label>
+                <Label>Plan Status</Label>
                 <Select
                   value={statusDraft}
                   onValueChange={(v) => setStatusDraft((v ?? 'active') as BillingStatus)}
@@ -757,39 +1042,57 @@ export default function SuperAdminPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="trialing">Trialing</SelectItem>
+                    <SelectItem value="trialing">Trialing (Free Trial ON)</SelectItem>
                     <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="expired">Expired</SelectItem>
+                    <SelectItem value="expired">Expired (No Trial)</SelectItem>
                     <SelectItem value="cancelled">Cancelled</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label>Extend Validity (Days)</Label>
-                <Select value={extendDaysDraft} onValueChange={(v) => setExtendDaysDraft(v ?? '0')}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">No extra days</SelectItem>
-                    <SelectItem value="7">+7 Days</SelectItem>
-                    <SelectItem value="30">+30 Days</SelectItem>
-                    <SelectItem value="90">+90 Days</SelectItem>
-                    <SelectItem value="365">+365 Days</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="custom-extra-days" className="flex items-center gap-1">
+                  <CalendarPlus className="h-3.5 w-3.5 text-primary" />
+                  Add Extra Days
+                </Label>
+                <Input
+                  id="custom-extra-days"
+                  type="number"
+                  min={0}
+                  max={3650}
+                  value={extraDaysDraft}
+                  onChange={(e) => setExtraDaysDraft(e.target.value)}
+                  placeholder="e.g. 15"
+                />
               </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[3, 7, 15, 30, 90, 365].map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  onClick={() => setExtraDaysDraft(String(days))}
+                  className={cn(
+                    'rounded-md border px-2 py-1 text-xs transition-colors',
+                    extraDaysDraft === String(days)
+                      ? 'border-primary bg-primary/15 text-primary'
+                      : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  +{days}d
+                </button>
+              ))}
             </div>
 
             <div className="flex items-center justify-between rounded-lg border border-border p-3">
               <div className="space-y-0.5">
                 <Label className="flex items-center gap-1.5">
                   <Ban className="h-3.5 w-3.5 text-destructive" />
-                  Suspend Workspace
+                  Deactivate Client ID
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Blocks automated broadcasts, flows, and API access for this client.
+                  Blocks login and suspends all CRM &amp; WhatsApp automation access.
                 </p>
               </div>
               <Switch
@@ -800,11 +1103,11 @@ export default function SuperAdminPage() {
 
             {suspendedDraft && (
               <div className="space-y-1.5">
-                <Label>Suspension Reason (optional)</Label>
+                <Label>Deactivation Reason (optional)</Label>
                 <Input
                   value={reasonDraft}
                   onChange={(e) => setReasonDraft(e.target.value)}
-                  placeholder="Overdue invoice / abuse..."
+                  placeholder="Overdue invoice / policy violation..."
                 />
               </div>
             )}
@@ -829,6 +1132,71 @@ export default function SuperAdminPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Permanent Delete ID Confirmation Dialog */}
+      <Dialog
+        open={Boolean(deletingTenant)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingTenant(null);
+            setDeleteConfirmText('');
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" />
+              Delete Client ID Permanently?
+            </DialogTitle>
+            <DialogDescription>
+              This will permanently delete{' '}
+              <span className="font-semibold text-foreground">
+                {deletingTenant?.workspaceName}
+              </span>{' '}
+              ({deletingTenant?.ownerEmail}), including their login user, contacts,
+              messages, and subscription history. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 py-2">
+            <Label htmlFor="confirm-delete-input" className="text-xs">
+              Type <span className="font-mono font-bold text-destructive">DELETE</span> to
+              confirm:
+            </Label>
+            <Input
+              id="confirm-delete-input"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setDeletingTenant(null);
+                setDeleteConfirmText('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={
+                deletingBusy || deleteConfirmText.trim().toUpperCase() !== 'DELETE'
+              }
+              onClick={() => void handleConfirmDeleteTenant()}
+            >
+              {deletingBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Delete Permanently
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
-}
+        }
