@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { BrandLogo } from "@/components/brand-logo";
+import {
+  PUBLIC_FOOTER_LINKS,
+  PublicHeader,
+} from "@/components/public-header";
 import { ArrowLeft, CheckCircle, Mail } from "lucide-react";
 
 export default function ForgotPasswordPage() {
@@ -36,26 +40,11 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col justify-between overflow-x-clip bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-5 text-slate-900 sm:py-6">
-      <header className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600">
-        <Link href="/" className="flex shrink-0 items-center gap-2 text-slate-900">
-          <BrandLogo className="h-7 w-7" />
-          <span className="font-bold">ChatStack</span>
-        </Link>
-        <div className="flex items-center gap-3 whitespace-nowrap sm:gap-4">
-          <Link href="/" className="hover:text-emerald-700">
-            Home
-          </Link>
-          <Link href="/pricing" className="hover:text-emerald-700">
-            Pricing
-          </Link>
-          <Link href="/login" className="hover:text-emerald-700">
-            Login
-          </Link>
-        </div>
-      </header>
+    <div className="flex min-h-dvh flex-col justify-between overflow-x-clip bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 text-slate-900">
+      <PublicHeader variant="light" />
 
-      <div className="mx-auto my-5 w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-emerald-950/5 sm:my-8 sm:p-8">
+      <div className="mx-auto my-6 w-full max-w-md px-4 sm:my-8">
+      <div className="w-full rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-emerald-950/5 sm:p-8">
         {success ? (
           <div className="text-center">
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -134,23 +123,18 @@ export default function ForgotPasswordPage() {
           </>
         )}
       </div>
+      </div>
 
-      <footer className="mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
-        <Link href="/" className="hover:text-slate-800">
-          Home
-        </Link>
-        <Link href="/pricing" className="hover:text-slate-800">
-          Pricing
-        </Link>
-        <Link href="/privacy" className="hover:text-slate-800">
-          Privacy Policy
-        </Link>
-        <Link href="/terms" className="hover:text-slate-800">
-          Terms
-        </Link>
-        <Link href="/contact" className="hover:text-slate-800">
-          Contact
-        </Link>
+      <footer className="mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pb-6 text-xs text-slate-500 sm:gap-x-5">
+        {PUBLIC_FOOTER_LINKS.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="hover:text-slate-800"
+          >
+            {link.label}
+          </Link>
+        ))}
       </footer>
     </div>
   );
