@@ -71,7 +71,7 @@ function LoginPageInner() {
   };
 
   return (
-    <div className="grid min-h-screen bg-white text-slate-900 lg:grid-cols-12">
+    <div className="grid min-h-dvh overflow-x-clip bg-white text-slate-900 lg:grid-cols-12">
       {/* Left Dark Emerald Brand & Mascot Showcase */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#06281f] via-[#071726] to-[#05101d] p-10 text-white lg:col-span-6 lg:flex">
         <div
@@ -171,18 +171,21 @@ function LoginPageInner() {
       </div>
 
       {/* Right Light Auth Panel */}
-      <div className="flex flex-col justify-between bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 px-4 py-6 sm:px-8 lg:col-span-6">
-        <header className="mx-auto flex w-full max-w-md items-center justify-between text-xs font-medium text-slate-600">
-          <Link href="/" className="flex items-center gap-2 text-slate-900 lg:hidden">
+      <div className="flex min-w-0 flex-col justify-between bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 px-4 py-4 sm:px-8 sm:py-6 lg:col-span-6">
+        <header className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600">
+          <Link href="/" className="flex shrink-0 items-center gap-2 text-slate-900 lg:hidden">
             <BrandLogo className="h-7 w-7" />
             <span className="font-bold">ChatStack</span>
           </Link>
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex items-center gap-3 whitespace-nowrap sm:gap-4">
             <Link href="/" className="hover:text-emerald-700">
               Home
             </Link>
             <Link href="/pricing" className="hover:text-emerald-700">
               Pricing
+            </Link>
+            <Link href="/signup" className="font-semibold text-emerald-700 hover:text-emerald-800 lg:hidden">
+              Sign Up
             </Link>
             <Link href="/contact" className="hover:text-emerald-700">
               Contact
@@ -190,7 +193,7 @@ function LoginPageInner() {
           </div>
         </header>
 
-        <div className="mx-auto my-8 w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-7 shadow-xl shadow-emerald-950/5 sm:p-9">
+        <div className="mx-auto my-5 w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-emerald-950/5 sm:my-8 sm:p-9">
           <div className="flex flex-col items-center text-center">
             {inviteToken ? (
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
@@ -238,7 +241,7 @@ function LoginPageInner() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 text-base text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 sm:text-sm"
                 />
               </div>
             </div>
@@ -267,13 +270,13 @@ function LoginPageInner() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-10 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-11 text-base text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 sm:text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:text-slate-600"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
