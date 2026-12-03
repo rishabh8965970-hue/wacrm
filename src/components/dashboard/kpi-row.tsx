@@ -16,18 +16,24 @@ import { useFormatDuration } from './use-format-duration'
 export function KpiRow({
   data,
   currency,
+  compact = false,
 }: {
   data: DashboardOverview | null
   currency: string
+  compact?: boolean
 }) {
   const t = useTranslations('Dashboard.overview.kpi')
   const format = useFormatter()
   const formatDuration = useFormatDuration()
 
+  const gridClass = compact
+    ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'
+    : 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5'
+
   if (!data) {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <div className={gridClass}>
+        {Array.from({ length: compact ? 4 : 5 }).map((_, i) => (
           <KpiTileSkeleton key={i} />
         ))}
       </div>
@@ -41,7 +47,7 @@ export function KpiRow({
   const percent = (v: number) => format.number(v, { style: 'percent', maximumFractionDigits: 0 })
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div className={gridClass}>
       <KpiTile
         title={t('newConversations')}
         info={t('newConversationsInfo')}
@@ -75,23 +81,25 @@ export function KpiRow({
         comparisonLabel={comparisonLabel}
         footer={<Sparkline values={seriesValues(volume.series, 'dealsWon')} />}
       />
-      <KpiTile
-        title={t('readRate')}
-        info={t('readRateInfo')}
-        value={readRate == null ? t('none') : percent(readRate)}
-        change={compare(readRate, readRatePrevious)}
-        comparisonLabel={comparisonLabel}
-        footer={
-          <p className="pt-3 text-xs text-muted-foreground tabular-nums">
-            {kpis.broadcastDelivered
-              ? t('readOfDelivered', {
-                  read: format.number(kpis.broadcastRead),
-                  delivered: format.number(kpis.broadcastDelivered),
-                })
-              : t('noBroadcasts')}
-          </p>
-        }
-      />
+      {!compact && (
+        <KpiTile
+          title={t('readRate')}
+          info={t('readRateInfo')}
+          value={readRate == null ? t('none') : percent(readRate)}
+          change={compare(readRate, readRatePrevious)}
+          comparisonLabel={comparisonLabel}
+          footer={
+            <p className="pt-3 text-xs text-muted-foreground tabular-nums">
+              {kpis.broadcastDelivered
+                ? t('readOfDelivered', {
+                    read: format.number(kpis.broadcastRead),
+                    delivered: format.number(kpis.broadcastDelivered),
+                  })
+                : t('noBroadcasts')}
+            </p>
+          }
+        />
+      )}
     </div>
   )
 }
