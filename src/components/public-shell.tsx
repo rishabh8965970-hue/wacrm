@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
-import { ArrowRight } from "lucide-react";
+import { PublicHeader } from "@/components/public-header";
 
 interface PublicShellProps {
   children: ReactNode;
@@ -22,66 +22,10 @@ export function PublicShell({
   isAuthenticated = false,
 }: PublicShellProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#071426] text-white">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#071426]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandLogo className="h-8 w-8" />
-            <div className="flex flex-col leading-none">
-              <span className="text-base font-extrabold tracking-wide text-white">
-                CHATSTACK
-              </span>
-              <span className="text-[10px] font-medium tracking-wider text-emerald-400">
-                WHATSAPP CRM
-              </span>
-            </div>
-          </Link>
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#071426] text-white">
+      <PublicHeader isAuthenticated={isAuthenticated} navLinks={NAV_LINKS} />
 
-          <nav
-            aria-label="Public navigation"
-            className="hidden items-center gap-6 text-sm font-medium text-slate-300 md:flex"
-          >
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="transition-colors hover:text-white"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            {isAuthenticated ? (
-              <Link
-                href="/dashboard"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#22c55e] px-5 text-sm font-semibold text-[#04180c] shadow-lg shadow-emerald-500/20 transition-colors hover:bg-[#16a34a] hover:text-white"
-              >
-                Open Dashboard
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="inline-flex h-9 items-center rounded-full border border-white/25 bg-white/5 px-5 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/10"
-                >
-                  Login
-                </Link>
-                <Link
-                  href="/signup"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#22c55e] px-5 text-sm font-semibold text-[#04180c] shadow-lg shadow-emerald-500/20 transition-colors hover:bg-[#16a34a] hover:text-white"
-                >
-                  Get Started Free
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 bg-white text-slate-900">{children}</main>
+      <main className="min-w-0 flex-1 bg-white text-slate-900">{children}</main>
 
       <footer className="border-t border-white/10 bg-[#050f1d] text-slate-300">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
