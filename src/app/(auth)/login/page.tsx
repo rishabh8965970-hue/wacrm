@@ -7,6 +7,10 @@ import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { BrandLogo } from "@/components/brand-logo";
 import {
+  PUBLIC_FOOTER_LINKS,
+  PublicHeader,
+} from "@/components/public-header";
+import {
   Bot,
   Eye,
   EyeOff,
@@ -71,7 +75,9 @@ function LoginPageInner() {
   };
 
   return (
-    <div className="grid min-h-dvh overflow-x-clip bg-white text-slate-900 lg:grid-cols-12">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-white text-slate-900">
+      <PublicHeader variant="light" />
+      <div className="grid flex-1 lg:grid-cols-12">
       {/* Left Dark Emerald Brand & Mascot Showcase */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#06281f] via-[#071726] to-[#05101d] p-10 text-white lg:col-span-6 lg:flex">
         <div
@@ -171,29 +177,8 @@ function LoginPageInner() {
       </div>
 
       {/* Right Light Auth Panel */}
-      <div className="flex min-w-0 flex-col justify-between bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 px-4 py-4 sm:px-8 sm:py-6 lg:col-span-6">
-        <header className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600">
-          <Link href="/" className="flex shrink-0 items-center gap-2 text-slate-900 lg:hidden">
-            <BrandLogo className="h-7 w-7" />
-            <span className="font-bold">ChatStack</span>
-          </Link>
-          <div className="ml-auto flex items-center gap-3 whitespace-nowrap sm:gap-4">
-            <Link href="/" className="hover:text-emerald-700">
-              Home
-            </Link>
-            <Link href="/pricing" className="hover:text-emerald-700">
-              Pricing
-            </Link>
-            <Link href="/signup" className="font-semibold text-emerald-700 hover:text-emerald-800 lg:hidden">
-              Sign Up
-            </Link>
-            <Link href="/contact" className="hover:text-emerald-700">
-              Contact
-            </Link>
-          </div>
-        </header>
-
-        <div className="mx-auto my-5 w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-emerald-950/5 sm:my-8 sm:p-9">
+      <div className="flex min-w-0 flex-col justify-between bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 px-4 py-5 sm:px-8 sm:py-6 lg:col-span-6">
+        <div className="mx-auto my-4 w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-emerald-950/5 sm:my-8 sm:p-9">
           <div className="flex flex-col items-center text-center">
             {inviteToken ? (
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
@@ -317,23 +302,18 @@ function LoginPageInner() {
           </div>
         </div>
 
-        <footer className="mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
-          <Link href="/" className="hover:text-slate-800">
-            Home
-          </Link>
-          <Link href="/pricing" className="hover:text-slate-800">
-            Pricing
-          </Link>
-          <Link href="/privacy" className="hover:text-slate-800">
-            Privacy Policy
-          </Link>
-          <Link href="/terms" className="hover:text-slate-800">
-            Terms
-          </Link>
-          <Link href="/contact" className="hover:text-slate-800">
-            Contact
-          </Link>
+        <footer className="mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-500 sm:gap-x-5">
+          {PUBLIC_FOOTER_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="hover:text-slate-800"
+            >
+              {link.label}
+            </Link>
+          ))}
         </footer>
+      </div>
       </div>
     </div>
   );
