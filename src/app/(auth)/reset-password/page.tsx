@@ -84,8 +84,8 @@ export default function ResetPasswordPage() {
   if (status === "checking") {
     return (
       <PublicShell>
-        <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10 text-slate-900">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
+        <div className="relative flex min-h-[calc(100dvh-10rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] px-4 py-10 text-white">
+          <div className="flex items-center gap-2 text-sm text-slate-300">
             <Loader2 className="h-4 w-4 animate-spin" />
             {t("checking")}
           </div>
@@ -97,7 +97,7 @@ export default function ResetPasswordPage() {
   if (status === "expired") {
     return (
       <PublicShell>
-        <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10">
+        <div className="relative flex min-h-[calc(100dvh-10rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] px-4 py-10">
           <Card className="w-full max-w-md border-border bg-card">
           <CardHeader className="items-center text-center">
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10">
@@ -134,7 +134,7 @@ export default function ResetPasswordPage() {
   if (status === "done") {
     return (
       <PublicShell>
-        <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10">
+        <div className="relative flex min-h-[calc(100dvh-10rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] px-4 py-10">
           <Card className="w-full max-w-md border-border bg-card">
           <CardHeader className="items-center text-center">
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
@@ -170,7 +170,7 @@ export default function ResetPasswordPage() {
 
   return (
     <PublicShell>
-      <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10">
+      <div className="relative flex min-h-[calc(100dvh-10rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] px-4 py-10">
         <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
