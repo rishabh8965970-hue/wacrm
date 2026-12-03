@@ -1,21 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
-import { PublicHeader } from "@/components/public-header";
+import {
+  PUBLIC_FOOTER_LINKS,
+  PUBLIC_NAV_LINKS,
+  PublicHeader,
+} from "@/components/public-header";
 
 interface PublicShellProps {
   children: ReactNode;
   isAuthenticated?: boolean;
 }
-
-const NAV_LINKS = [
-  { href: "/#features", label: "Features" },
-  { href: "/#solutions", label: "Solutions" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/contact", label: "Contact" },
-];
 
 export function PublicShell({
   children,
@@ -23,7 +18,10 @@ export function PublicShell({
 }: PublicShellProps) {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#071426] text-white">
-      <PublicHeader isAuthenticated={isAuthenticated} navLinks={NAV_LINKS} />
+      <PublicHeader
+        isAuthenticated={isAuthenticated}
+        navLinks={PUBLIC_NAV_LINKS}
+      />
 
       <main className="min-w-0 flex-1 bg-white text-slate-900">{children}</main>
 
@@ -44,28 +42,16 @@ export function PublicShell({
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-300">
-              <Link href="/" className="hover:text-white">
-                Home
-              </Link>
-              <Link href="/pricing" className="hover:text-white">
-                Pricing
-              </Link>
-              <Link href="/login" className="hover:text-white">
-                Login
-              </Link>
-              <Link href="/signup" className="hover:text-white">
-                Get Started Free
-              </Link>
-              <Link href="/privacy" className="hover:text-white">
-                Privacy Policy
-              </Link>
-              <Link href="/terms" className="hover:text-white">
-                Terms of Service
-              </Link>
-              <Link href="/contact" className="hover:text-white">
-                Contact
-              </Link>
+            <div className="flex flex-wrap gap-x-5 gap-y-2.5 text-sm text-slate-300">
+              {PUBLIC_FOOTER_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="hover:text-white"
+                >
+                  {link.label}
+                </Link>
+              ))}
             </div>
           </div>
 
