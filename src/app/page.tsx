@@ -92,38 +92,37 @@ export default async function HomePage() {
           className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl"
         />
 
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:gap-12 sm:px-6 sm:py-14 lg:grid-cols-12 lg:py-20">
           {/* Left Hero Copy */}
-          <div className="lg:col-span-6">
-            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
+          <div className="min-w-0 lg:col-span-6">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
               Supercharge Your{" "}
               <span className="text-[#22c55e]">Business</span> on{" "}
               <span className="text-[#22c55e]">WhatsApp</span>
             </h1>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-medium">
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium sm:mt-5">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-emerald-300">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#22c55e]" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#22c55e]" />
                 100% Meta API Compliant
               </span>
-              <span className="text-slate-400">&amp;</span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-emerald-300">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#22c55e]" />
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#22c55e]" />
                 Official Cloud API
               </span>
             </div>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300">
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:mt-5 sm:text-base">
               Scale customer engagement with Bulk Messaging, Intelligent AI
               Chatbots, Auto-Replies, and a Multi-Agent Team Inbox—all built on
               official WhatsApp Cloud APIs to keep your account safe.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"
-                  className="inline-flex h-12 items-center gap-2 rounded-full bg-[#22c55e] px-7 text-sm font-bold text-[#04180c] shadow-lg shadow-emerald-500/25 transition-colors hover:bg-[#16a34a] hover:text-white"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#22c55e] px-7 text-sm font-bold text-[#04180c] shadow-lg shadow-emerald-500/25 transition-colors hover:bg-[#16a34a] hover:text-white sm:w-auto"
                 >
                   Open Dashboard
                   <ArrowRight className="h-4 w-4" />
@@ -132,20 +131,20 @@ export default async function HomePage() {
                 <>
                   <Link
                     href="/signup"
-                    className="inline-flex h-12 items-center gap-2 rounded-full bg-[#22c55e] px-7 text-sm font-bold text-[#04180c] shadow-lg shadow-emerald-500/25 transition-colors hover:bg-[#16a34a] hover:text-white"
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#22c55e] px-7 text-sm font-bold text-[#04180c] shadow-lg shadow-emerald-500/25 transition-colors hover:bg-[#16a34a] hover:text-white sm:w-auto"
                   >
                     Start Free Now
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     href="/login"
-                    className="inline-flex h-12 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 text-sm font-semibold text-white transition-colors hover:border-white/45 hover:bg-white/10"
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/25 bg-white/5 px-6 text-sm font-semibold text-white transition-colors hover:border-white/45 hover:bg-white/10 sm:w-auto"
                   >
                     Login to Workspace
                   </Link>
                   <Link
                     href="/pricing"
-                    className="inline-flex h-12 items-center px-3 text-sm font-medium text-emerald-300 transition-colors hover:text-white"
+                    className="inline-flex h-11 items-center justify-center px-3 text-sm font-medium text-emerald-300 transition-colors hover:text-white sm:h-12 sm:justify-start"
                   >
                     View Meta Pricing →
                   </Link>
@@ -170,19 +169,19 @@ export default async function HomePage() {
           </div>
 
           {/* Right Hero Multi-Device Dashboard + WhatsApp Chat Showcase */}
-          <div className="relative lg:col-span-6">
-            <div className="relative mx-auto max-w-lg pb-10 pt-4 sm:pr-6">
+          <div className="relative min-w-0 lg:col-span-6">
+            <div className="relative mx-auto max-w-lg pb-2 pt-2 sm:pb-10 sm:pr-6 sm:pt-4">
               {/* Floating WhatsApp Chat Badge */}
-              <div className="mb-3 inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-[#0b2733]/90 px-3.5 py-2 text-xs font-medium text-emerald-300 shadow-lg backdrop-blur">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#22c55e] text-[#04180c]">
+              <div className="mb-3 inline-flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-emerald-400/40 bg-[#0b2733]/90 px-3.5 py-2 text-xs font-medium text-emerald-300 shadow-lg backdrop-blur">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#22c55e] text-[#04180c]">
                   <MessageSquare className="h-3.5 w-3.5" />
                 </span>
-                Live Cloud API Sync · chatstack.cloud
+                <span>Live Cloud API Sync · chatstack.cloud</span>
               </div>
 
               {/* Desktop / Tablet Dashboard Frame */}
-              <div className="rounded-2xl border-2 border-emerald-400/35 bg-white p-4 text-slate-900 shadow-2xl shadow-black/50">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="rounded-2xl border-2 border-emerald-400/35 bg-white p-3.5 text-slate-900 shadow-2xl shadow-black/50 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                     <span className="text-xs font-bold text-slate-800">
@@ -194,9 +193,9 @@ export default async function HomePage() {
                   </span>
                 </div>
 
-                <div className="mt-4 grid grid-cols-12 gap-3">
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12">
                   {/* Mini Inbox List */}
-                  <div className="col-span-5 space-y-2">
+                  <div className="min-w-0 space-y-2 sm:col-span-5">
                     {[
                       { name: "Aarav Sharma", msg: "Order #482 confirmed" },
                       { name: "Priya Verma", msg: "Send pricing catalog" },
@@ -206,11 +205,11 @@ export default async function HomePage() {
                         key={chat.name}
                         className="rounded-lg border border-slate-100 bg-slate-50 p-2"
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold text-slate-800">
                             {chat.name}
                           </span>
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
                         </div>
                         <p className="mt-0.5 truncate text-[10px] text-slate-500">
                           {chat.msg}
@@ -220,8 +219,8 @@ export default async function HomePage() {
                   </div>
 
                   {/* Mini Bar + Ring Analytics */}
-                  <div className="col-span-7 flex flex-col justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <div className="flex items-center justify-between">
+                  <div className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-100 bg-slate-50 p-3 sm:col-span-7">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-slate-700">
                         Campaign Delivery
                       </span>
@@ -240,9 +239,9 @@ export default async function HomePage() {
                       ))}
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] text-slate-500">
-                      <span>Mon – Sun Volume</span>
-                      <span className="font-semibold text-emerald-700">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                      <span className="whitespace-nowrap">Mon – Sun Volume</span>
+                      <span className="whitespace-nowrap font-semibold text-emerald-700">
                         +38% replies
                       </span>
                     </div>
