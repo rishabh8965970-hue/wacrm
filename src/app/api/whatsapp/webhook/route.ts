@@ -33,6 +33,8 @@ import {
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 import { maybeRunPeriodicFollowupSweep } from '@/lib/whatsapp/followup'
+import { classifyOptOutKeyword } from '@/lib/whatsapp/opt-out'
+import { engineSendText } from '@/lib/flows/meta-send'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -859,6 +861,82 @@ async function processMessage(
   // so the broadcast's `replied_count` advances (via the aggregate
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
+
+  // Automatic STOP / Opt-Out & START / Opt-In compliance handling
+  const optSignal = classifyOptOutKeyword(contentText ?? message.text?.body)
+  if (optSignal === 'opt_out') {
+    await supabaseAdmin()
+      .from('contacts')
+      .update({
+        opted_out: true,
+        opted_out_at: new Date().toISOString(),
+        opted_out_reason: (contentText ?? message.text?.body ?? 'STOP').trim(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', contactRecord.id)
+
+    await supabaseAdmin()
+      .from('conversations')
+      .update({
+        ai_autoreply_disabled: true,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', conversation.id)
+
+    const { data: accPref } = await supabaseAdmin()
+      .from('accounts')
+      .select('optout_confirmation_enabled')
+      .eq('id', accountId)
+      .maybeSingle()
+
+    if (accPref?.optout_confirmation_enabled !== false) {
+      try {
+        await engineSendText({
+          accountId,
+          userId: configOwnerUserId,
+          conversationId: conversation.id,
+          contactId: contactRecord.id,
+          text: 'You have been unsubscribed and will no longer receive promotional messages from us. Reply START anytime to subscribe again.',
+        })
+      } catch (err) {
+        console.warn('[webhook/opt-out] confirmation reply failed:', err)
+      }
+    }
+    return
+  }
+
+  if (optSignal === 'opt_in' && contactRecord.opted_out) {
+    await supabaseAdmin()
+      .from('contacts')
+      .update({
+        opted_out: false,
+        opted_out_at: null,
+        opted_out_reason: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', contactRecord.id)
+
+    const { data: accPref } = await supabaseAdmin()
+      .from('accounts')
+      .select('optout_confirmation_enabled')
+      .eq('id', accountId)
+      .maybeSingle()
+
+    if (accPref?.optout_confirmation_enabled !== false) {
+      try {
+        await engineSendText({
+          accountId,
+          userId: configOwnerUserId,
+          conversationId: conversation.id,
+          contactId: contactRecord.id,
+          text: 'Thank you! You have been re-subscribed to updates from us.',
+        })
+      } catch (err) {
+        console.warn('[webhook/opt-in] confirmation reply failed:', err)
+      }
+    }
+    return
+  }
 
   // ============================================================
   // Flow runner dispatch.
@@ -1750,4 +1828,4 @@ async function handleCallsWebhook(
         .eq('id', existingCall.id)
     }
   }
-}
+          }
