@@ -12,22 +12,37 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Tag,
   Users,
+  X,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MetaUsageCard } from '@/components/dashboard/meta-usage-card';
 import { SettingsPanelHead } from './settings-panel-head';
 import {
+  BILLING_CYCLE_LIST,
+  BILLING_CYCLES,
   BILLING_PLANS,
+  DEFAULT_BILLING_CYCLE,
+  getPlanCyclePricing,
+  type BillingCycleId,
   type BillingPlanId,
   type EffectiveSubscription,
+  type PaidPlanId,
 } from '@/lib/billing/plans';
+import type { AppliedCouponSummary } from '@/lib/billing/coupons';
 
 interface PaymentRecord {
   id: string;
   plan_id: BillingPlanId;
+  billing_cycle?: string | null;
+  duration_days?: number | null;
+  base_amount_paise?: number | null;
+  discount_amount_paise?: number | null;
+  coupon_code?: string | null;
   amount_paise: number;
   currency: string;
   status: string;
@@ -91,6 +106,16 @@ function loadRazorpayScript(): Promise<boolean> {
 export function BillingSettings() {
   const [loading, setLoading] = useState(true);
   const [payingPlan, setPayingPlan] = useState<'growth' | 'business' | null>(null);
+  const [selectedCycle, setSelectedCycle] = useState<BillingCycleId>(
+    DEFAULT_BILLING_CYCLE,
+  );
+  const [couponInput, setCouponInput] = useState('');
+  const [couponApplying, setCouponApplying] = useState(false);
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
+  const [appliedCouponsByPlan, setAppliedCouponsByPlan] = useState<
+    Partial<Record<PaidPlanId, AppliedCouponSummary>>
+  >({});
+  const [couponError, setCouponError] = useState<string | null>(null);
   const [effective, setEffective] = useState<EffectiveSubscription | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [razorpayConfigured, setRazorpayConfigured] = useState(false);
@@ -147,22 +172,120 @@ export function BillingSettings() {
     }
   }, [isSuperAdmin, fetchAdminWorkspaces]);
 
+  const validateCouponForCycle = useCallback(
+    async (rawCode: string, cycle: BillingCycleId, showToast = true) => {
+      const cleaned = rawCode.trim().toUpperCase();
+      if (!cleaned) {
+        setCouponError('Please enter a coupon code.');
+        return;
+      }
+
+      setCouponApplying(true);
+      setCouponError(null);
+      try {
+        const plans: PaidPlanId[] = ['growth', 'business'];
+        const results = await Promise.all(
+          plans.map(async (planId) => {
+            const res = await fetch('/api/billing/validate-coupon', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code: cleaned, planId, cycle }),
+            });
+            const data = (await res.json()) as {
+              valid?: boolean;
+              coupon?: AppliedCouponSummary;
+              error?: string;
+            };
+            return { planId, ok: res.ok && Boolean(data.coupon), coupon: data.coupon, error: data.error };
+          }),
+        );
+
+        const nextMap: Partial<Record<PaidPlanId, AppliedCouponSummary>> = {};
+        let firstError: string | null = null;
+        for (const item of results) {
+          if (item.ok && item.coupon) {
+            nextMap[item.planId] = item.coupon;
+          } else if (!firstError && item.error) {
+            firstError = item.error;
+          }
+        }
+
+        const matchedPlans = Object.keys(nextMap) as PaidPlanId[];
+        if (matchedPlans.length === 0) {
+          setAppliedCouponCode(null);
+          setAppliedCouponsByPlan({});
+          const msg = firstError ?? 'Coupon is not valid for the selected plan or billing cycle.';
+          setCouponError(msg);
+          if (showToast) toast.error(msg);
+          return;
+        }
+
+        const resolvedCode = nextMap[matchedPlans[0]]?.code ?? cleaned;
+        setAppliedCouponCode(resolvedCode);
+        setCouponInput(resolvedCode);
+        setAppliedCouponsByPlan(nextMap);
+        setCouponError(null);
+        if (showToast) {
+          toast.success(`Coupon ${resolvedCode} applied!`);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to validate coupon';
+        setCouponError(msg);
+        if (showToast) toast.error(msg);
+      } finally {
+        setCouponApplying(false);
+      }
+    },
+    [],
+  );
+
+  const handleCycleSelect = (cycle: BillingCycleId) => {
+    setSelectedCycle(cycle);
+    if (appliedCouponCode) {
+      void validateCouponForCycle(appliedCouponCode, cycle, false);
+    }
+  };
+
+  const handleClearCoupon = () => {
+    setAppliedCouponCode(null);
+    setAppliedCouponsByPlan({});
+    setCouponInput('');
+    setCouponError(null);
+  };
+
   const handleUpgrade = async (planId: 'growth' | 'business') => {
     setPayingPlan(planId);
     try {
-      const loaded = await loadRazorpayScript();
-      if (!loaded) {
-        throw new Error('Could not load Razorpay Checkout script.');
-      }
+      const activeCouponForPlan = appliedCouponsByPlan[planId]?.code;
 
       const orderRes = await fetch('/api/billing/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId }),
+        body: JSON.stringify({
+          planId,
+          cycle: selectedCycle,
+          couponCode: activeCouponForPlan,
+        }),
       });
       const order = await orderRes.json();
       if (!orderRes.ok) {
         throw new Error(order.error ?? 'Failed to create Razorpay order');
+      }
+
+      if (order.freeActivated) {
+        toast.success(
+          `${order.planName} (${order.cycleLabel}) activated free with coupon!`,
+        );
+        handleClearCoupon();
+        await fetchStatus();
+        if (isSuperAdmin) await fetchAdminWorkspaces();
+        setPayingPlan(null);
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        throw new Error('Could not load Razorpay Checkout script.');
       }
 
       const RazorpayCtor = (window as unknown as RazorpayWindow).Razorpay;
@@ -175,7 +298,7 @@ export function BillingSettings() {
         amount: order.amount,
         currency: order.currency,
         name: 'ChatStack WhatsApp CRM',
-        description: `${order.planName} — 30 Days`,
+        description: `${order.planName} — ${order.cycleLabel}`,
         order_id: order.orderId,
         prefill: {
           name: order.accountName,
@@ -193,7 +316,8 @@ export function BillingSettings() {
             if (!verifyRes.ok) {
               throw new Error(verifyData.error ?? 'Payment verification failed');
             }
-            toast.success(`${order.planName} activated for 30 days!`);
+            toast.success(`${order.planName} (${order.cycleLabel}) activated!`);
+            handleClearCoupon();
             await fetchStatus();
             if (isSuperAdmin) await fetchAdminWorkspaces();
           } catch (err) {
@@ -323,10 +447,115 @@ export function BillingSettings() {
             </CardContent>
           </Card>
 
+          {/* Billing Cycle Selector + Coupon Bar */}
+          <Card className="border-border bg-card">
+            <CardContent className="flex flex-col gap-4 pt-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Select Billing Duration
+                </p>
+                <div className="inline-flex flex-wrap gap-1.5 rounded-lg border border-border bg-muted/40 p-1">
+                  {BILLING_CYCLE_LIST.map((cycleId) => {
+                    const spec = BILLING_CYCLES[cycleId];
+                    const isSelected = selectedCycle === cycleId;
+                    return (
+                      <button
+                        key={cycleId}
+                        type="button"
+                        onClick={() => handleCycleSelect(cycleId)}
+                        className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                          isSelected
+                            ? 'bg-primary text-primary-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <span>{spec.label}</span>
+                        {spec.badge && (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                              isSelected
+                                ? 'bg-primary-foreground/20 text-primary-foreground'
+                                : 'bg-emerald-500/15 text-emerald-500'
+                            }`}
+                          >
+                            {spec.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5 lg:min-w-[330px]">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <Tag className="h-3.5 w-3.5 text-primary" />
+                  Promo / Coupon Code
+                </p>
+                {appliedCouponCode ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5">
+                    <div className="flex items-center gap-2 text-xs">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                      <span className="font-mono font-bold text-emerald-500">
+                        {appliedCouponCode}
+                      </span>
+                      <span className="text-muted-foreground">applied</span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={handleClearCoupon}
+                    >
+                      <X className="mr-1 h-3 w-3" />
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Input
+                      value={couponInput}
+                      onChange={(e) => {
+                        setCouponInput(
+                          e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+                        );
+                        if (couponError) setCouponError(null);
+                      }}
+                      placeholder="Enter coupon code (e.g. SAVE20)"
+                      className="h-9 font-mono text-xs uppercase"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="h-9 shrink-0"
+                      disabled={couponApplying || !couponInput.trim()}
+                      onClick={() =>
+                        void validateCouponForCycle(couponInput, selectedCycle, true)
+                      }
+                    >
+                      {couponApplying ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        'Apply'
+                      )}
+                    </Button>
+                  </div>
+                )}
+                {couponError && (
+                  <p className="text-[11px] text-rose-500">{couponError}</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Upgrade Plan Cards */}
           <div className="grid gap-4 md:grid-cols-2">
             {(['growth', 'business'] as const).map((planId) => {
               const plan = BILLING_PLANS[planId];
+              const pricing = getPlanCyclePricing(planId, selectedCycle);
+              const couponMatch = appliedCouponsByPlan[planId];
+              const finalInr = couponMatch ? couponMatch.finalInr : pricing.baseInr;
               const isCurrent =
                 effective?.planId === planId && effective?.isActive && !effective?.isSuperAdmin;
               const isLoading = payingPlan === planId;
@@ -351,15 +580,34 @@ export function BillingSettings() {
                         {plan.name}
                       </CardTitle>
                       <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
-                        {plan.badge}
+                        {pricing.cycle.badge ?? plan.badge}
                       </span>
                     </div>
-                    <div className="mt-2 flex items-baseline gap-1">
+                    <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                      {couponMatch && couponMatch.discountInr > 0 && (
+                        <span className="text-sm text-muted-foreground line-through">
+                          ₹{pricing.baseInr.toLocaleString('en-IN')}
+                        </span>
+                      )}
                       <span className="text-2xl font-bold text-foreground">
-                        ₹{plan.priceInr.toLocaleString('en-IN')}
+                        ₹{finalInr.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-xs text-muted-foreground">/ 30 days</span>
+                      <span className="text-xs text-muted-foreground">
+                        {pricing.cycle.periodLabel} (~₹
+                        {Math.round(finalInr / pricing.months).toLocaleString('en-IN')}/mo)
+                      </span>
                     </div>
+                    {couponMatch && (
+                      <p className="text-xs font-medium text-emerald-500">
+                        {couponMatch.code}: You save ₹
+                        {couponMatch.discountInr.toLocaleString('en-IN')}!
+                      </p>
+                    )}
+                    {appliedCouponCode && !couponMatch && (
+                      <p className="text-[11px] text-amber-500">
+                        Coupon {appliedCouponCode} does not apply to {plan.name}.
+                      </p>
+                    )}
                     <CardDescription>{plan.description}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -380,14 +628,19 @@ export function BillingSettings() {
                       {isLoading ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Opening Razorpay...
+                          {finalInr === 0 ? 'Activating...' : 'Opening Razorpay...'}
                         </>
                       ) : isCurrent ? (
                         'Current Active Plan'
+                      ) : finalInr === 0 ? (
+                        <>
+                          <Sparkles className="mr-2 h-4 w-4" />
+                          Activate {pricing.cycle.label} Free with Coupon
+                        </>
                       ) : (
                         <>
                           <CreditCard className="mr-2 h-4 w-4" />
-                          Pay ₹{plan.priceInr.toLocaleString('en-IN')} via Razorpay
+                          Pay ₹{finalInr.toLocaleString('en-IN')} ({pricing.cycle.label})
                         </>
                       )}
                     </Button>
@@ -430,7 +683,8 @@ export function BillingSettings() {
                     <thead className="border-b border-border text-muted-foreground">
                       <tr>
                         <th className="py-2 pr-4">Date</th>
-                        <th className="py-2 pr-4">Plan</th>
+                        <th className="py-2 pr-4">Plan &amp; Cycle</th>
+                        <th className="py-2 pr-4">Coupon</th>
                         <th className="py-2 pr-4">Amount</th>
                         <th className="py-2 pr-4">Status</th>
                         <th className="py-2">Payment ID</th>
@@ -443,10 +697,32 @@ export function BillingSettings() {
                             {new Date(p.created_at).toLocaleDateString()}
                           </td>
                           <td className="py-2 pr-4 font-medium capitalize">
-                            {p.plan_id}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span>{p.plan_id}</span>
+                              {p.billing_cycle && (
+                                <Badge variant="outline" className="text-[10px] uppercase">
+                                  {p.billing_cycle}
+                                </Badge>
+                              )}
+                            </div>
                           </td>
                           <td className="py-2 pr-4">
-                            ₹{(p.amount_paise / 100).toLocaleString('en-IN')}
+                            {p.coupon_code ? (
+                              <Badge variant="secondary" className="font-mono text-[10px]">
+                                {p.coupon_code}
+                              </Badge>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
+                          </td>
+                          <td className="py-2 pr-4">
+                            <span>₹{(p.amount_paise / 100).toLocaleString('en-IN')}</span>
+                            {p.base_amount_paise &&
+                              p.base_amount_paise > p.amount_paise && (
+                                <span className="ml-1.5 text-[10px] text-muted-foreground line-through">
+                                  ₹{(p.base_amount_paise / 100).toLocaleString('en-IN')}
+                                </span>
+                              )}
                           </td>
                           <td className="py-2 pr-4 capitalize">{p.status}</td>
                           <td className="py-2 font-mono text-[11px] text-muted-foreground">
@@ -638,10 +914,10 @@ export function BillingSettings() {
                                       className="h-7 px-2 text-[11px]"
                                       disabled={updatingAccountId === ws.accountId}
                                       onClick={() =>
-                                        handleAdminPlanChange(ws.accountId, 'growth', 30)
+                                        handleAdminPlanChange(ws.accountId, 'growth', 90)
                                       }
                                     >
-                                      Growth 30d
+                                      Growth 3m
                                     </Button>
                                     <Button
                                       size="sm"
@@ -649,10 +925,21 @@ export function BillingSettings() {
                                       className="h-7 px-2 text-[11px]"
                                       disabled={updatingAccountId === ws.accountId}
                                       onClick={() =>
-                                        handleAdminPlanChange(ws.accountId, 'business', 30)
+                                        handleAdminPlanChange(ws.accountId, 'growth', 365)
                                       }
                                     >
-                                      Business 30d
+                                      Growth 12m
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 px-2 text-[11px]"
+                                      disabled={updatingAccountId === ws.accountId}
+                                      onClick={() =>
+                                        handleAdminPlanChange(ws.accountId, 'business', 365)
+                                      }
+                                    >
+                                      Business 12m
                                     </Button>
                                     <Button
                                       size="sm"
@@ -743,4 +1030,4 @@ export function BillingSettings() {
       )}
     </div>
   );
-}
+                                                                }

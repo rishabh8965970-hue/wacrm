@@ -20,11 +20,13 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Tag,
   Trash2,
   Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { AdminCouponsTab } from '@/components/admin/coupons-tab';
 import { useAuth } from '@/hooks/use-auth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -107,6 +109,11 @@ interface AdminPayment {
   workspaceName: string;
   ownerEmail: string;
   plan_id: string;
+  billing_cycle?: string | null;
+  duration_days?: number | null;
+  base_amount_paise?: number | null;
+  discount_amount_paise?: number | null;
+  coupon_code?: string | null;
   amount_paise: number;
   currency: string;
   status: string;
@@ -631,9 +638,9 @@ export default function SuperAdminPage() {
         </Card>
       </div>
 
-      {/* Tabs: Workspaces vs Payments */}
+      {/* Tabs: Workspaces vs Payments vs Coupons */}
       <Tabs defaultValue="workspaces" className="w-full">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="workspaces" className="gap-1.5">
             <Users className="h-3.5 w-3.5" />
             Clients &amp; Workspaces ({tenants.length})
@@ -641,6 +648,10 @@ export default function SuperAdminPage() {
           <TabsTrigger value="payments" className="gap-1.5">
             <CreditCard className="h-3.5 w-3.5" />
             Razorpay Payments ({payments.length})
+          </TabsTrigger>
+          <TabsTrigger value="coupons" className="gap-1.5">
+            <Tag className="h-3.5 w-3.5" />
+            Coupons &amp; Discounts
           </TabsTrigger>
         </TabsList>
 
@@ -937,7 +948,8 @@ export default function SuperAdminPage() {
                       <TableRow>
                         <TableHead>Date</TableHead>
                         <TableHead>Client / Workspace</TableHead>
-                        <TableHead>Plan</TableHead>
+                        <TableHead>Plan &amp; Cycle</TableHead>
+                        <TableHead>Coupon</TableHead>
                         <TableHead>Amount</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Razorpay Reference</TableHead>
@@ -960,10 +972,39 @@ export default function SuperAdminPage() {
                             </div>
                           </TableCell>
                           <TableCell className="text-xs capitalize">
-                            {p.plan_id}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium">{p.plan_id}</span>
+                              {p.billing_cycle && (
+                                <Badge variant="outline" className="text-[10px] uppercase">
+                                  {p.billing_cycle}
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {p.coupon_code ? (
+                              <div className="flex flex-col gap-0.5">
+                                <Badge variant="secondary" className="w-fit font-mono text-[10px]">
+                                  {p.coupon_code}
+                                </Badge>
+                                {p.discount_amount_paise ? (
+                                  <span className="text-[10px] text-emerald-500">
+                                    -{formatInr(p.discount_amount_paise)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
                           </TableCell>
                           <TableCell className="font-medium">
-                            {formatInr(p.amount_paise)}
+                            <div>{formatInr(p.amount_paise)}</div>
+                            {p.base_amount_paise &&
+                              p.base_amount_paise > p.amount_paise && (
+                                <div className="text-[10px] text-muted-foreground line-through">
+                                  {formatInr(p.base_amount_paise)}
+                                </div>
+                              )}
                           </TableCell>
                           <TableCell>
                             <Badge
@@ -990,6 +1031,10 @@ export default function SuperAdminPage() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="coupons" className="mt-4">
+          <AdminCouponsTab />
         </TabsContent>
       </Tabs>
 
@@ -1025,8 +1070,8 @@ export default function SuperAdminPage() {
                 <SelectContent>
                   <SelectItem value="trial">Free Trial (All Growth Features)</SelectItem>
                   <SelectItem value="starter">Starter Workspace (No Paid Features)</SelectItem>
-                  <SelectItem value="growth">Growth &amp; Automation (₹999/mo)</SelectItem>
-                  <SelectItem value="business">Business &amp; API (₹2,499/mo)</SelectItem>
+                  <SelectItem value="growth">Growth &amp; Automation (₹2,999 / 3m · ₹9,599 / 12m)</SelectItem>
+                  <SelectItem value="business">Business &amp; API (₹7,499 / 3m · ₹23,999 / 12m)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1068,19 +1113,26 @@ export default function SuperAdminPage() {
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              {[3, 7, 15, 30, 90, 365].map((days) => (
+              {[
+                { days: 7, label: '+7d' },
+                { days: 15, label: '+15d' },
+                { days: 30, label: '+30d' },
+                { days: 90, label: '+90d (3m)' },
+                { days: 180, label: '+180d (6m)' },
+                { days: 365, label: '+365d (12m)' },
+              ].map((item) => (
                 <button
-                  key={days}
+                  key={item.days}
                   type="button"
-                  onClick={() => setExtraDaysDraft(String(days))}
+                  onClick={() => setExtraDaysDraft(String(item.days))}
                   className={cn(
                     'rounded-md border px-2 py-1 text-xs transition-colors',
-                    extraDaysDraft === String(days)
+                    extraDaysDraft === String(item.days)
                       ? 'border-primary bg-primary/15 text-primary'
                       : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
-                  +{days}d
+                  {item.label}
                 </button>
               ))}
             </div>
@@ -1199,4 +1251,4 @@ export default function SuperAdminPage() {
       </Dialog>
     </div>
   );
-        }
+                                   }

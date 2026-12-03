@@ -23,7 +23,9 @@ export async function GET() {
     const admin = billingAdminClient();
     const { data: payments } = await admin
       .from('billing_payments')
-      .select('id, plan_id, amount_paise, currency, status, razorpay_order_id, razorpay_payment_id, created_at')
+      .select(
+        'id, plan_id, billing_cycle, duration_days, base_amount_paise, discount_amount_paise, amount_paise, currency, status, coupon_code, razorpay_order_id, razorpay_payment_id, created_at',
+      )
       .eq('account_id', ctx.accountId)
       .order('created_at', { ascending: false })
       .limit(20);

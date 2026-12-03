@@ -1,5 +1,88 @@
 export type BillingPlanId = 'trial' | 'starter' | 'growth' | 'business';
+export type PaidPlanId = 'growth' | 'business';
 export type BillingStatus = 'trialing' | 'active' | 'expired' | 'cancelled';
+export type BillingCycleId = '3m' | '6m' | '12m';
+
+export interface BillingCycleSpec {
+  id: BillingCycleId;
+  months: number;
+  days: number;
+  label: string;
+  shortLabel: string;
+  periodLabel: string;
+  badge: string | null;
+  discountPercent: number;
+}
+
+export const BILLING_CYCLE_LIST: readonly BillingCycleId[] = ['12m', '6m', '3m'];
+export const DEFAULT_BILLING_CYCLE: BillingCycleId = '12m';
+
+export const BILLING_CYCLES: Record<BillingCycleId, BillingCycleSpec> = {
+  '12m': {
+    id: '12m',
+    months: 12,
+    days: 365,
+    label: '12 Months',
+    shortLabel: '12m Annual',
+    periodLabel: '/ 12 months',
+    badge: 'Save 20%',
+    discountPercent: 20,
+  },
+  '6m': {
+    id: '6m',
+    months: 6,
+    days: 180,
+    label: '6 Months',
+    shortLabel: '6m Half-Yearly',
+    periodLabel: '/ 6 months',
+    badge: 'Save 10%',
+    discountPercent: 10,
+  },
+  '3m': {
+    id: '3m',
+    months: 3,
+    days: 90,
+    label: '3 Months',
+    shortLabel: '3m Quarterly',
+    periodLabel: '/ 3 months',
+    badge: null,
+    discountPercent: 0,
+  },
+};
+
+export const PLAN_CYCLE_PRICES_INR: Record<PaidPlanId, Record<BillingCycleId, number>> = {
+  growth: {
+    '3m': 2999,
+    '6m': 5399,
+    '12m': 9599,
+  },
+  business: {
+    '3m': 7499,
+    '6m': 13499,
+    '12m': 23999,
+  },
+};
+
+export function isBillingCycleId(value: unknown): value is BillingCycleId {
+  return value === '3m' || value === '6m' || value === '12m';
+}
+
+export function getPlanCyclePricing(planId: PaidPlanId, cycleId: BillingCycleId) {
+  const plan = BILLING_PLANS[planId];
+  const cycle = BILLING_CYCLES[cycleId];
+  const baseInr = PLAN_CYCLE_PRICES_INR[planId][cycleId];
+  const basePaise = baseInr * 100;
+  const effectiveMonthlyInr = Math.round(baseInr / cycle.months);
+  return {
+    plan,
+    cycle,
+    baseInr,
+    basePaise,
+    effectiveMonthlyInr,
+    days: cycle.days,
+    months: cycle.months,
+  };
+}
 
 export interface BillingPlanSpec {
   id: BillingPlanId;
@@ -214,4 +297,4 @@ export function resolveEffectiveSubscription(
     allowsAutomations: effectivePlan.allowsAutomations,
     allowsApi: effectivePlan.allowsApi,
   };
-    }
+  }
