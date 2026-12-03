@@ -23,6 +23,7 @@ export async function GET() {
       { data: contactRows },
       { data: conversationRows },
       { data: callRows },
+      { data: platformRow },
     ] = await Promise.all([
       admin
         .from('accounts')
@@ -44,6 +45,11 @@ export async function GET() {
       admin.from('contacts').select('account_id'),
       admin.from('conversations').select('account_id'),
       admin.from('whatsapp_calls').select('account_id'),
+      admin
+        .from('platform_settings')
+        .select('auto_free_trial_enabled, default_trial_days')
+        .eq('id', 1)
+        .maybeSingle(),
     ]);
 
     if (accErr || profErr || subErr || payErr) {
@@ -248,8 +254,12 @@ export async function GET() {
       },
       tenants,
       payments: formattedPayments,
+      platformSettings: {
+        autoFreeTrialEnabled: platformRow?.auto_free_trial_enabled ?? true,
+        defaultTrialDays: platformRow?.default_trial_days ?? 7,
+      },
     });
   } catch (err) {
     return toErrorResponse(err);
   }
-            }
+        }
