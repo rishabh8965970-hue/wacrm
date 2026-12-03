@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { isPaidPlanId } from '@/lib/billing/plans';
 import {
-  activateAccountPlan,
   billingAdminClient,
+  finalizePaidOrder,
   verifyRazorpayWebhookSignature,
 } from '@/lib/billing/server';
 
@@ -53,25 +53,19 @@ export async function POST(request: Request) {
       const admin = billingAdminClient();
       const { data: row } = await admin
         .from('billing_payments')
-        .select('id, account_id, plan_id, status')
+        .select('id, account_id, plan_id, duration_days, coupon_id, status')
         .eq('razorpay_order_id', orderId)
         .maybeSingle();
 
       if (row && isPaidPlanId(row.plan_id) && row.status !== 'paid') {
-        await admin
-          .from('billing_payments')
-          .update({
-            status: 'paid',
-            razorpay_payment_id: paymentId,
-          })
-          .eq('id', row.id);
-
-        await activateAccountPlan({
+        await finalizePaidOrder({
+          paymentIdField: row.id,
+          orderId,
+          paymentId,
           accountId: row.account_id,
           planId: row.plan_id,
-          days: 30,
-          razorpayOrderId: orderId,
-          razorpayPaymentId: paymentId,
+          durationDays: row.duration_days,
+          couponId: row.coupon_id,
         });
       }
     }
