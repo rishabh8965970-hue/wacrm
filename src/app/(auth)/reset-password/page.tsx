@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
+import { PublicShell } from "@/components/public-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,19 +83,22 @@ export default function ResetPasswordPage() {
 
   if (status === "checking") {
     return (
-      <div className="flex min-h-dvh overflow-x-clip items-center justify-center bg-background px-4 py-6">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {t("checking")}
+      <PublicShell>
+        <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10 text-slate-900">
+          <div className="flex items-center gap-2 text-sm text-slate-600">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t("checking")}
+          </div>
         </div>
-      </div>
+      </PublicShell>
     );
   }
 
   if (status === "expired") {
     return (
-      <div className="flex min-h-dvh overflow-x-clip items-center justify-center bg-background px-4 py-6">
-        <Card className="w-full max-w-md border-border bg-card">
+      <PublicShell>
+        <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10">
+          <Card className="w-full max-w-md border-border bg-card">
           <CardHeader className="items-center text-center">
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10">
               <MailX className="h-6 w-6 text-amber-400" />
@@ -122,14 +126,16 @@ export default function ResetPasswordPage() {
             </Link>
           </CardContent>
         </Card>
-      </div>
+        </div>
+      </PublicShell>
     );
   }
 
   if (status === "done") {
     return (
-      <div className="flex min-h-dvh overflow-x-clip items-center justify-center bg-background px-4 py-6">
-        <Card className="w-full max-w-md border-border bg-card">
+      <PublicShell>
+        <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10">
+          <Card className="w-full max-w-md border-border bg-card">
           <CardHeader className="items-center text-center">
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
               <CheckCircle className="h-6 w-6 text-primary" />
@@ -157,13 +163,15 @@ export default function ResetPasswordPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+        </div>
+      </PublicShell>
     );
   }
 
   return (
-    <div className="flex min-h-dvh overflow-x-clip items-center justify-center bg-background px-4 py-6">
-      <Card className="w-full max-w-md border-border bg-card">
+    <PublicShell>
+      <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10">
+        <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
             <KeyRound className="h-6 w-6 text-primary" />
@@ -223,6 +231,7 @@ export default function ResetPasswordPage() {
           </form>
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </PublicShell>
   );
 }
