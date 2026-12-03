@@ -12,7 +12,17 @@ import {
   Pencil,
   RotateCcw,
   Upload,
+  Sparkles,
+  BookOpen,
 } from 'lucide-react';
+import {
+  HEADER_FORMAT_GUIDES,
+  TEMPLATE_CATEGORY_GUIDES,
+  TEMPLATE_EXAMPLES,
+  type TemplateExamplePreset,
+  type TemplateHeaderFormat,
+} from './template-presets';
+import { TemplatePreviewCard } from './template-preview-card';
 import { createClient } from '@/lib/supabase/client';
 import {
   uploadAccountMedia,
@@ -59,7 +69,7 @@ import {
 } from '@/lib/whatsapp/template-validators';
 
 const CATEGORIES = ['Marketing', 'Utility', 'Authentication'] as const;
-type HeaderFormat = 'none' | 'text' | 'image' | 'video' | 'document';
+type HeaderFormat = TemplateHeaderFormat;
 const HEADER_FORMATS: HeaderFormat[] = ['none', 'text', 'image', 'video', 'document'];
 
 const categoryColors: Record<string, string> = {
@@ -158,6 +168,10 @@ export function TemplateManager() {
   // header_media_url; the submit route turns that into a Meta
   // Resumable-Upload handle.
   const [uploadingHeader, setUploadingHeader] = useState(false);
+  const [exampleCategoryFilter, setExampleCategoryFilter] = useState<
+    'All' | MessageTemplate['category']
+  >('All');
+  const [showExamplesGuide, setShowExamplesGuide] = useState(true);
   const headerFileRef = useRef<HTMLInputElement>(null);
 
   // Body variable indices — `[1, 2, 3]` for "{{1}} {{2}} {{3}}". We
@@ -264,6 +278,24 @@ export function TemplateManager() {
     setEditingId(null);
     setForm(emptyForm);
     setDialogOpen(true);
+  }
+
+  function applyPreset(preset: TemplateExamplePreset, openModal = false) {
+    if (openModal) setEditingId(null);
+    setForm({
+      name: preset.name,
+      category: preset.category,
+      language: preset.language,
+      header_format: preset.header_format,
+      header_content: preset.header_content,
+      header_media_url: '',
+      header_sample: preset.header_sample,
+      body_text: preset.body_text,
+      body_samples: [...preset.body_samples],
+      footer_text: preset.footer_text,
+      buttons: preset.buttons.map((b) => ({ ...b })),
+    });
+    if (openModal) setDialogOpen(true);
   }
 
   async function handleSubmit() {
@@ -520,13 +552,27 @@ export function TemplateManager() {
     }
   }
 
+  const filteredExamples =
+    exampleCategoryFilter === 'All'
+      ? TEMPLATE_EXAMPLES
+      : TEMPLATE_EXAMPLES.filter((p) => p.category === exampleCategoryFilter);
+  const activeCategoryGuide = TEMPLATE_CATEGORY_GUIDES[form.category];
+  const activeHeaderGuide = HEADER_FORMAT_GUIDES[form.header_format];
   return (
     <section className="animate-in fade-in-50 space-y-4 duration-200">
       <SettingsPanelHead
         title={t('title')}
         description={t('description')}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowExamplesGuide((prev) => !prev)}
+            >
+              <BookOpen className="size-4" />
+              {showExamplesGuide ? 'Hide Examples' : 'Template Examples'}
+            </Button>
             <Button
               variant="outline"
               onClick={handleSyncFromMeta}
@@ -541,8 +587,135 @@ export function TemplateManager() {
               {t('newTemplate')}
             </Button>
           </div>
+
         }
       />
+
+      {showExamplesGuide && (
+        <Card className="border-border bg-card/70">
+          <CardContent className="space-y-4 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">
+                  WhatsApp Template Guide &amp; Ready-to-Use Examples
+                </h3>
+              </div>
+              <span className="text-xs text-muted-foreground">
+                Click any example below to load it in the builder
+              </span>
+            </div>
+
+            {/* Category Cards: Marketing, Utility, Authentication */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {CATEGORIES.map((cat) => {
+                const guide = TEMPLATE_CATEGORY_GUIDES[cat];
+                return (
+                  <div
+                    key={cat}
+                    className="rounded-lg border border-border bg-muted/40 p-3 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge className={`text-xs border ${categoryColors[cat] || ''}`}>
+                        {guide.title}
+                      </Badge>
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        {guide.tagline}
+                      </span>
+                    </div>
+                    <p className="text-xs text-foreground/90 leading-relaxed">
+                      {guide.bestFor}
+                    </p>
+                    <p className="rounded bg-background/70 px-2 py-1 text-[11px] text-muted-foreground">
+                      Example: &ldquo;{guide.sampleLine}&rdquo;
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {guide.rule}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Header Formats Strip: Text, Image, Video, Document */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {(['text', 'image', 'video', 'document'] as const).map((fmt) => {
+                const info = HEADER_FORMAT_GUIDES[fmt];
+                return (
+                  <div
+                    key={fmt}
+                    className="rounded-lg border border-border/80 bg-background/60 p-2.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-1 font-semibold text-foreground">
+                      <span>{info.label}</span>
+                      <span className="text-[10px] font-normal text-primary">
+                        {fmt.toUpperCase()}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {info.spec}
+                    </p>
+                    <p className="mt-1 text-[11px] text-foreground/85">
+                      {info.exampleIdea}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 1-Click Examples Picker */}
+            <div className="space-y-2 border-t border-border pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-foreground">
+                  1-Click Example Presets
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['All', ...CATEGORIES] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setExampleCategoryFilter(cat)}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                        exampleCategoryFilter === cat
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {filteredExamples.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset, true)}
+                    className="group rounded-lg border border-border bg-background p-2.5 text-left transition-colors hover:border-primary/60 hover:bg-muted/50"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="truncate text-xs font-semibold text-foreground group-hover:text-primary">
+                        {preset.label}
+                      </span>
+                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+                        {preset.header_format}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[10px] font-medium text-primary/90">
+                      {preset.category}
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">
+                      {preset.summary}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {templates.length === 0 ? (
         <Card>
@@ -677,7 +850,7 @@ export function TemplateManager() {
           }
         }}
       >
-        <DialogContent className="bg-popover border-border sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-popover border-border sm:max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-popover-foreground">
               {editingId ? t('dialogEditTitle') : t('dialogNewTitle')}
@@ -689,6 +862,48 @@ export function TemplateManager() {
             </DialogDescription>
           </DialogHeader>
 
+          {!editingId && (
+            <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <Sparkles className="size-3.5 text-primary" />
+                  Load Example Template (for quick idea):
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {(['All', ...CATEGORIES] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setExampleCategoryFilter(cat)}
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                        exampleCategoryFilter === cat
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {filteredExamples.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset, false)}
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <span>{preset.label}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      ({preset.category} · {preset.header_format})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {form.category === 'Authentication' && (
             <div className="flex items-start gap-2 rounded border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-300">
               <AlertCircle className="size-4 mt-0.5 shrink-0" />
@@ -696,7 +911,8 @@ export function TemplateManager() {
             </div>
           )}
 
-          <div className="space-y-4 py-2">
+          <div className="grid grid-cols-1 gap-5 py-2 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('templateName')}</Label>
               <Input
@@ -713,12 +929,13 @@ export function TemplateManager() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="text-muted-foreground">{t('category')}</Label>
                 <Select
                   value={form.category}
                   onValueChange={(val) =>
+                    val &&
                     setForm({
                       ...form,
                       category: val as MessageTemplate['category'],
@@ -769,6 +986,14 @@ export function TemplateManager() {
               </div>
             </div>
 
+            <div className="rounded-lg border border-border/80 bg-muted/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              <span className="font-semibold text-foreground">
+                {activeCategoryGuide.title} Idea:
+              </span>{' '}
+              {activeCategoryGuide.bestFor}{' '}
+              <span className="text-foreground/80">{activeCategoryGuide.rule}</span>
+            </div>
+
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('header')}</Label>
               <Select
@@ -809,6 +1034,12 @@ export function TemplateManager() {
                   ))}
                 </SelectContent>
               </Select>
+              <div className="rounded-lg border border-border/80 bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
+                <span className="font-semibold text-foreground">
+                  {activeHeaderGuide.label}:
+                </span>{' '}
+                {activeHeaderGuide.spec} — {activeHeaderGuide.exampleIdea}
+              </div>
 
               {form.header_format === 'text' && (
                 <div className="space-y-2 mt-2">
@@ -1089,6 +1320,21 @@ export function TemplateManager() {
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+
+            <div className="lg:col-span-5 lg:sticky lg:top-0 self-start">
+              <TemplatePreviewCard
+                category={form.category}
+                headerFormat={form.header_format}
+                headerContent={form.header_content}
+                headerMediaUrl={form.header_media_url}
+                headerSample={form.header_sample}
+                bodyText={form.body_text}
+                bodySamples={form.body_samples}
+                footerText={form.footer_text}
+                buttons={form.buttons}
+              />
             </div>
           </div>
 
