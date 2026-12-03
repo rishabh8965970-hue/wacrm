@@ -56,12 +56,18 @@ export function isConversationFollowupEligible(
     last_inbound_at: string | null;
     last_reply_at: string | null;
     last_followup_for_inbound_at: string | null;
-    contact: { phone: string | null; wa_user_id: string | null; lead_source: string | null } | null;
+    contact: {
+      phone: string | null;
+      wa_user_id: string | null;
+      lead_source: string | null;
+      opted_out?: boolean | null;
+    } | null;
   },
   settings: Pick<FollowupSettings, 'followup_delay_minutes' | 'followup_ad_only'>,
   now: Date,
 ): boolean {
   if (!row.last_inbound_at || !row.contact) return false;
+  if (row.contact.opted_out) return false;
   if (!row.contact.phone && !row.contact.wa_user_id) return false;
   if (settings.followup_ad_only && row.contact.lead_source !== 'meta_ad') return false;
 
@@ -106,7 +112,7 @@ export async function findEligibleFollowupConversations(
   const { data, error } = await db
     .from('conversations')
     .select(
-      'id, account_id, user_id, contact_id, last_inbound_at, last_reply_at, last_followup_for_inbound_at, contacts(id, name, phone, wa_user_id, lead_source)',
+      'id, account_id, user_id, contact_id, last_inbound_at, last_reply_at, last_followup_for_inbound_at, contacts(id, name, phone, wa_user_id, lead_source, opted_out)',
     )
     .eq('account_id', accountId)
     .neq('status', 'closed')
