@@ -127,6 +127,9 @@ export interface Contact {
   call_permission_status?: CallPermissionStatus;
   call_permission_expires_at?: string | null;
   call_permission_is_permanent?: boolean;
+  opted_out?: boolean;
+  opted_out_at?: string | null;
+  opted_out_reason?: string | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
@@ -768,3 +771,14 @@ export interface WhatsAppCall {
   updated_at: string;
   contact?: Contact;
 }
+
+export interface MarketingWidgetConfig {
+  enabled: boolean;
+  phone: string;
+  businessName: string;
+  welcomeTitle: string;
+  greetingText: string;
+  buttonLabel: string;
+  brandColor: string;
+  position: 'left' | 'right';
+  }
