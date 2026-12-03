@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import {
-  ArrowRight,
   Bot,
-  CheckCircle2,
   GitBranch,
   MessageSquare,
   Radio,
@@ -12,71 +9,15 @@ import {
   Workflow,
   Zap,
 } from "lucide-react";
+import { PricingPlansSection } from "@/components/pricing-plans-section";
 import { PublicShell } from "@/components/public-shell";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Pricing & Meta Cloud API Charges",
   description:
-    "ChatStack WhatsApp CRM plans, included automation & inbox services, and official Meta WhatsApp Business Cloud API per-message charges (INR).",
+    "ChatStack WhatsApp CRM plans (12-month, 6-month & 3-month), included automation & inbox services, and official Meta WhatsApp Business Cloud API per-message charges (INR).",
 };
-
-const WORKSPACE_PLANS = [
-  {
-    name: "Starter Workspace",
-    price: "₹0",
-    period: "/ month",
-    badge: "Free Self-Hosted",
-    description:
-      "Connect your own Meta WhatsApp Cloud API credentials with 0% message markup.",
-    highlighted: false,
-    ctaLabel: "Get Started Free",
-    ctaHref: "/signup",
-    features: [
-      "1 Official WhatsApp Business Number",
-      "Shared Team Inbox & Contact Profiles",
-      "Sales Pipelines (Kanban) & Tags",
-      "Meta Template Sync & Bulk Broadcasts",
-      "AES-256-GCM Encrypted Token Storage",
-    ],
-  },
-  {
-    name: "Growth & Automation",
-    price: "₹999",
-    period: "/ month",
-    badge: "Most Popular",
-    description:
-      "Full automation suite for sales & support teams scaling WhatsApp engagement.",
-    highlighted: true,
-    ctaLabel: "Start Free Now",
-    ctaHref: "/signup",
-    features: [
-      "Everything in Starter Workspace",
-      "Visual No-Code Chatbot & Flow Builder",
-      "Keyword Triggers, Wait Steps & Cron Flows",
-      "Multi-Agent Team Roles (Owner/Admin/Agent/Viewer)",
-      "AI Reply Assistant + Knowledge Base (BYOK)",
-    ],
-  },
-  {
-    name: "Business & API",
-    price: "₹2,499",
-    period: "/ month",
-    badge: "API & Multi-Team",
-    description:
-      "Designed for growing businesses integrating websites, CRMs, and webhooks.",
-    highlighted: false,
-    ctaLabel: "Contact Sales",
-    ctaHref: "/contact",
-    features: [
-      "Everything in Growth & Automation",
-      "Public REST API (/api/v1) & Scoped Keys",
-      "HMAC-Signed Outbound Webhooks",
-      "Inbound Media Mirroring & Audit Logs",
-      "Priority Onboarding & Setup Assistance",
-    ],
-  },
-];
 
 const META_RATES_INDIA = [
   {
@@ -189,92 +130,8 @@ export default async function PricingPage() {
         </div>
       </section>
 
-      {/* Platform Plans */}
-      <section className="bg-white py-10 text-slate-900 sm:py-14">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
-            {WORKSPACE_PLANS.map((plan) => (
-              <div
-                key={plan.name}
-                className={
-                  plan.highlighted
-                    ? "relative flex min-w-0 flex-col justify-between rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 p-5 shadow-xl shadow-emerald-500/10 sm:p-7"
-                    : "flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
-                }
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-bold text-slate-900">
-                      {plan.name}
-                    </h2>
-                    <span
-                      className={
-                        plan.highlighted
-                          ? "rounded-full bg-emerald-600 px-3 py-0.5 text-[11px] font-semibold text-white"
-                          : "rounded-full bg-slate-100 px-3 py-0.5 text-[11px] font-semibold text-slate-700"
-                      }
-                    >
-                      {plan.badge}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold text-slate-900">
-                      {plan.price}
-                    </span>
-                    <span className="text-sm text-slate-500">
-                      {plan.period}
-                    </span>
-                  </div>
-
-                  <p className="mt-2.5 text-sm text-slate-600">
-                    {plan.description}
-                  </p>
-
-                  <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Link
-                  href={isAuthenticated ? '/settings?tab=billing' : plan.ctaHref}
-                  className={
-                    plan.highlighted
-                      ? 'mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-600 text-sm font-bold text-white shadow-md shadow-emerald-500/20 hover:bg-emerald-500'
-                      : 'mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white text-sm font-semibold text-slate-900 hover:bg-slate-50'
-                  }
-                >
-                  {isAuthenticated
-                    ? plan.price === '₹0'
-                      ? 'Open Billing & Plans'
-                      : 'Upgrade via Razorpay'
-                    : plan.ctaLabel}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 flex flex-col items-start justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-slate-700 sm:flex-row sm:items-center sm:px-5">
-            <span>
-              <strong className="text-slate-900">No-Refund Policy:</strong> All
-              paid subscriptions, AI credits, setup fees, and Meta API charges
-              are non-refundable once processed.
-            </span>
-            <Link
-              href="/refund-policy"
-              className="whitespace-nowrap font-semibold text-emerald-700 hover:underline"
-            >
-              Read Refund Policy →
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* Platform Plans (12m / 6m / 3m) */}
+      <PricingPlansSection isAuthenticated={isAuthenticated} />
 
       {/* Meta WhatsApp Business Cloud API Charges Table */}
       <section className="border-t border-slate-200 bg-slate-50 py-14 text-slate-900">
