@@ -46,12 +46,15 @@ function LoginPageInner() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setResendMessage(null);
     setLoading(true);
 
     const { error } = await supabase.auth.signInWithPassword({
@@ -69,6 +72,31 @@ function LoginPageInner() {
       ? `/join/${encodeURIComponent(inviteToken)}`
       : "/dashboard";
     window.location.href = destination;
+  };
+
+  const handleResendConfirmation = async () => {
+    if (!email || resending) return;
+    setResending(true);
+    setResendMessage(null);
+    const next = inviteToken
+      ? `/join/${encodeURIComponent(inviteToken)}`
+      : "/dashboard";
+    const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+
+    const { error: resendErr } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo },
+    });
+
+    setResending(false);
+    if (resendErr) {
+      setError(resendErr.message);
+      return;
+    }
+    setResendMessage(
+      "Verification email sent! Please check your Inbox, Spam, or Promotions folder."
+    );
   };
 
   return (
@@ -201,8 +229,25 @@ function LoginPageInner() {
               </div>
             )}
             {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-600">
-                {error}
+              <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-600">
+                <p>{error}</p>
+                {error.toLowerCase().includes("not confirmed") && email && (
+                  <button
+                    type="button"
+                    onClick={handleResendConfirmation}
+                    disabled={resending}
+                    className="font-semibold text-emerald-700 underline hover:text-emerald-800 disabled:opacity-60"
+                  >
+                    {resending
+                      ? "Sending verification email..."
+                      : "Resend verification email"}
+                  </button>
+                )}
+              </div>
+            )}
+            {resendMessage && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
+                {resendMessage}
               </div>
             )}
 

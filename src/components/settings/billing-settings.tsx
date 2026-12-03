@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   CheckCircle2,
@@ -394,6 +395,20 @@ export function BillingSettings() {
                 </Card>
               );
             })}
+          </div>
+
+          <div className="flex flex-col items-start justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-muted-foreground sm:flex-row sm:items-center">
+            <span>
+              <strong className="font-semibold text-foreground">No-Refund Policy:</strong>{' '}
+              All subscription upgrades, AI credits, setup fees, and wallet charges are non-refundable once processed.
+            </span>
+            <Link
+              href="/refund-policy"
+              target="_blank"
+              className="whitespace-nowrap font-semibold text-primary hover:underline"
+            >
+              Read Refund Policy →
+            </Link>
           </div>
 
           {/* Payment History */}
