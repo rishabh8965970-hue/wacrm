@@ -181,7 +181,7 @@ function DashboardPageInner() {
             <Tabs value={tab} onValueChange={handleTabChange}>
               <TabsList
                 aria-label="Dashboard sections"
-                className="h-auto w-full flex-wrap justify-start gap-1 sm:w-auto"
+                className="min-h-8 w-full flex-wrap justify-start gap-1 py-1 group-data-horizontal/tabs:h-auto sm:w-auto"
               >
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="operations">Pipeline &amp; Activity</TabsTrigger>
