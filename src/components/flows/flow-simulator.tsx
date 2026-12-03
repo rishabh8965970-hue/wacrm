@@ -41,16 +41,14 @@ interface FlowSimulatorDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-type ChatBubble =
+type ChatBubbleDraft =
   | {
-      id: string;
       kind: "bot_text";
       header?: string;
       text: string;
       footer?: string;
     }
   | {
-      id: string;
       kind: "bot_media";
       mediaType: "image" | "video" | "document";
       url: string;
@@ -58,16 +56,16 @@ type ChatBubble =
       filename?: string;
     }
   | {
-      id: string;
       kind: "user";
       text: string;
     }
   | {
-      id: string;
       kind: "event";
       tone: "info" | "handoff" | "end" | "error";
       text: string;
     };
+
+type ChatBubble = ChatBubbleDraft & { id: string };
 
 interface ChoiceOption {
   label: string;
@@ -165,11 +163,11 @@ export function FlowSimulatorDialog({
       let cursor = startKey;
       let steps = 0;
 
-      const pushMsg = (msg: Omit<ChatBubble, "id">) => {
+      const pushMsg = (msg: ChatBubbleDraft) => {
         messages.push({
           ...msg,
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        } as ChatBubble);
+        });
       };
 
       while (cursor && steps < MAX_AUTO_STEPS) {
