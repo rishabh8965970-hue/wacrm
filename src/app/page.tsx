@@ -352,29 +352,35 @@ export default async function HomePage() {
                 and Contact details for Meta verification.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2.5">
               <Link
                 href={isAuthenticated ? "/dashboard" : "/login"}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#22c55e] px-5 text-sm font-bold text-[#04180c] hover:bg-[#16a34a] hover:text-white"
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#22c55e] px-5 text-sm font-bold text-[#04180c] hover:bg-[#16a34a] hover:text-white"
               >
                 {isAuthenticated ? "Go to Dashboard" : "Login"}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/pricing"
-                className="inline-flex h-10 items-center rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10"
+                className="inline-flex h-10 items-center whitespace-nowrap rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10"
               >
                 Meta Pricing
               </Link>
               <Link
                 href="/privacy"
-                className="inline-flex h-10 items-center rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10"
+                className="inline-flex h-10 items-center whitespace-nowrap rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10"
               >
                 Privacy Policy
               </Link>
               <Link
+                href="/refund-policy"
+                className="inline-flex h-10 items-center whitespace-nowrap rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10"
+              >
+                Refund Policy
+              </Link>
+              <Link
                 href="/contact"
-                className="inline-flex h-10 items-center rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10"
+                className="inline-flex h-10 items-center whitespace-nowrap rounded-full border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10"
               >
                 Contact
               </Link>
