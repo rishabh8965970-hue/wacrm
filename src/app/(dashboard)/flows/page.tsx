@@ -16,6 +16,10 @@ import {
   HelpCircle,
   UserPlus,
   FileText,
+  ShoppingBag,
+  CalendarCheck,
+  PackageSearch,
+  Star,
 } from "lucide-react";
 
 import { useTranslations } from "next-intl";
@@ -71,7 +75,14 @@ interface TemplateSummary {
   slug: string;
   name: string;
   description: string;
-  icon: "MessageSquare" | "HelpCircle" | "UserPlus";
+  icon:
+    | "MessageSquare"
+    | "HelpCircle"
+    | "UserPlus"
+    | "ShoppingBag"
+    | "CalendarCheck"
+    | "PackageSearch"
+    | "Star";
   trigger_type: string;
   node_count: number;
 }
@@ -80,6 +91,10 @@ const TEMPLATE_ICONS = {
   MessageSquare,
   HelpCircle,
   UserPlus,
+  ShoppingBag,
+  CalendarCheck,
+  PackageSearch,
+  Star,
 } as const;
 
 export default function FlowsPage() {
@@ -249,7 +264,7 @@ export default function FlowsPage() {
             `sm:max-w-sm` baked into its default classes. Without the
             sm: prefix our override applies at base only and the
             sm-scoped 384px wins at every real desktop breakpoint. */}
-        <DialogContent className="sm:max-w-4xl bg-popover text-popover-foreground">
+        <DialogContent className="max-h-[90vh] overflow-y-auto bg-popover text-popover-foreground sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{t("createTitle")}</DialogTitle>
             <DialogDescription className="text-muted-foreground">
