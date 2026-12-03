@@ -38,8 +38,16 @@ export default function ForgotPasswordPage() {
 
   return (
     <PublicShell>
-      <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 px-4 py-10 text-slate-900">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-emerald-950/5 sm:p-8">
+      <div className="relative flex min-h-[calc(100dvh-10rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] px-4 py-10 text-slate-900">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 top-0 h-[24rem] w-[24rem] rounded-full bg-emerald-500/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl"
+        />
+        <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/15 bg-white p-5 shadow-2xl shadow-black/40 sm:p-8">
         {success ? (
           <div className="text-center">
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">

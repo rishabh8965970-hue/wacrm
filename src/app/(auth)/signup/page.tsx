@@ -92,8 +92,16 @@ function SignupPageInner() {
   if (success) {
     return (
       <PublicShell>
-        <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4 py-10 text-slate-900">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl sm:p-8">
+        <div className="relative flex min-h-[calc(100dvh-10rem)] items-center justify-center overflow-hidden bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] px-4 py-10 text-slate-900">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 top-0 h-[24rem] w-[24rem] rounded-full bg-emerald-500/15 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl"
+          />
+          <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/15 bg-white p-6 text-center shadow-2xl shadow-black/40 sm:p-8">
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
               <CheckCircle className="h-7 w-7" />
             </div>
@@ -126,25 +134,29 @@ function SignupPageInner() {
 
   return (
     <PublicShell>
-      <div className="relative flex min-h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 text-slate-900">
+      <div className="relative flex min-h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] text-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-[38rem] rounded-full bg-emerald-300/20 blur-3xl"
+          className="pointer-events-none absolute -right-24 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl"
         />
 
         {/* Main Split Content */}
         <div className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-6 sm:gap-10 sm:px-6 sm:py-10 lg:grid-cols-12">
         {/* Left Value Prop + 3D Bot Mascot */}
         <div className="hidden lg:col-span-6 lg:block">
-          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 xl:text-5xl">
-            Create Your <span className="text-[#16a34a]">Account</span>
+          <h1 className="text-4xl font-extrabold tracking-tight text-white xl:text-5xl">
+            Create Your <span className="text-[#22c55e]">Account</span>
           </h1>
-          <p className="mt-3 max-w-md text-base leading-relaxed text-slate-600">
+          <p className="mt-3 max-w-md text-base leading-relaxed text-slate-300">
             Join ChatStack WhatsApp CRM and start growing your business with
             WhatsApp.
           </p>
 
-          <ul className="mt-6 space-y-3 text-sm font-medium text-slate-700">
+          <ul className="mt-6 space-y-3 text-sm font-medium text-slate-200">
             {[
               "Automate Messages & Save Time",
               "Use AI Chatbot & Auto Reply",
@@ -152,7 +164,7 @@ function SignupPageInner() {
               "Get Better Customer Engagement",
             ].map((item) => (
               <li key={item} className="flex items-center gap-2.5">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#16a34a]" />
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#22c55e]" />
                 <span>{item}</span>
               </li>
             ))}
@@ -162,9 +174,9 @@ function SignupPageInner() {
             <img
               src="/images/bot-mascot.png"
               alt="ChatStack WhatsApp CRM robot mascot"
-              className="h-60 w-auto drop-shadow-[0_18px_30px_rgba(16,185,129,0.22)]"
+              className="h-60 w-auto drop-shadow-[0_18px_30px_rgba(34,197,94,0.28)]"
             />
-            <div className="mb-16 rounded-2xl border border-emerald-200 bg-white/90 px-4 py-2 text-sm font-bold text-emerald-700 shadow-md">
+            <div className="mb-16 rounded-2xl border border-emerald-400/35 bg-[#0b2733]/90 px-4 py-2 text-sm font-bold text-emerald-300 shadow-lg backdrop-blur">
               Let&apos;s Grow Together!
             </div>
           </div>
@@ -172,7 +184,7 @@ function SignupPageInner() {
 
         {/* Right Form Card */}
         <div className="mx-auto w-full max-w-md min-w-0 lg:col-span-6">
-          <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-2xl shadow-emerald-950/10 sm:p-8">
+          <div className="rounded-3xl border border-white/15 bg-white p-5 text-slate-900 shadow-2xl shadow-black/40 sm:p-8">
             <div className="flex flex-col items-center text-center">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 {inviteToken ? (

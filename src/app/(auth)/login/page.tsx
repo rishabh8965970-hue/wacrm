@@ -73,17 +73,17 @@ function LoginPageInner() {
 
   return (
     <PublicShell>
-      <div className="grid min-h-[calc(100dvh-4rem)] bg-white text-slate-900 lg:grid-cols-12">
+      <div className="relative grid min-h-[calc(100dvh-4rem)] overflow-hidden bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] text-white lg:grid-cols-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl"
+        />
       {/* Left Dark Emerald Brand & Mascot Showcase */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#06281f] via-[#071726] to-[#05101d] p-10 text-white lg:col-span-6 lg:flex">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-28 top-1/3 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-teal-400/15 blur-3xl"
-        />
+      <div className="relative z-10 hidden flex-col justify-between p-10 text-white lg:col-span-6 lg:flex">
 
         <div className="relative z-10 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
@@ -172,9 +172,9 @@ function LoginPageInner() {
         </div>
       </div>
 
-      {/* Right Light Auth Panel */}
-      <div className="flex min-w-0 flex-col justify-center bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 px-4 py-8 sm:px-8 sm:py-10 lg:col-span-6">
-        <div className="mx-auto w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-emerald-950/5 sm:p-9">
+      {/* Right Auth Panel over Home Gradient Background */}
+      <div className="relative z-10 flex min-w-0 flex-col justify-center px-4 py-8 sm:px-8 sm:py-10 lg:col-span-6">
+        <div className="mx-auto w-full max-w-md rounded-3xl border border-white/15 bg-white p-5 text-slate-900 shadow-2xl shadow-black/40 sm:p-9">
           <div className="flex flex-col items-center text-center">
             {inviteToken ? (
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
