@@ -5,9 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-import { BrandLogo } from "@/components/brand-logo";
-import { PublicHeader } from "@/components/public-header";
-import { PUBLIC_FOOTER_LINKS } from "@/components/public-nav";
+import { PublicShell } from "@/components/public-shell";
 import {
   CheckCircle,
   CheckCircle2,
@@ -93,72 +91,49 @@ function SignupPageInner() {
 
   if (success) {
     return (
-      <div className="flex min-h-dvh flex-col justify-between overflow-x-clip bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4 py-6 text-slate-900 sm:py-8">
-        <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 text-xs text-slate-600">
-          <Link href="/" className="flex shrink-0 items-center gap-2 font-bold text-slate-900">
-            <BrandLogo className="h-7 w-7" />
-            <span>ChatStack</span>
-          </Link>
-          <Link href="/login" className="whitespace-nowrap font-semibold text-emerald-700">
-            Login
-          </Link>
-        </div>
-
-        <div className="mx-auto my-6 w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl sm:my-8 sm:p-8">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-            <CheckCircle className="h-7 w-7" />
+      <PublicShell>
+        <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4 py-10 text-slate-900">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl sm:p-8">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+              <CheckCircle className="h-7 w-7" />
+            </div>
+            <h1 className="text-xl font-bold text-slate-900">
+              {t("checkEmailTitle")}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              {t.rich("checkEmailDesc", {
+                email,
+                strong: (chunks) => (
+                  <span className="font-semibold text-slate-900">{chunks}</span>
+                ),
+              })}
+            </p>
+            <Link
+              href={
+                inviteToken
+                  ? `/login?invite=${encodeURIComponent(inviteToken)}`
+                  : "/login"
+              }
+              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+            >
+              {t("backToSignIn")}
+            </Link>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">
-            {t("checkEmailTitle")}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            {t.rich("checkEmailDesc", {
-              email,
-              strong: (chunks) => (
-                <span className="font-semibold text-slate-900">{chunks}</span>
-              ),
-            })}
-          </p>
-          <Link
-            href={
-              inviteToken
-                ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                : "/login"
-            }
-            className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            {t("backToSignIn")}
-          </Link>
         </div>
-
-        <div className="text-center text-xs text-slate-500">
-          <Link href="/privacy" className="hover:underline">
-            Privacy Policy
-          </Link>{" "}
-          ·{" "}
-          <Link href="/terms" className="hover:underline">
-            Terms
-          </Link>{" "}
-          ·{" "}
-          <Link href="/contact" className="hover:underline">
-            Contact
-          </Link>
-        </div>
-      </div>
+      </PublicShell>
     );
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 text-slate-900">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-[38rem] rounded-full bg-emerald-300/20 blur-3xl"
-      />
+    <PublicShell>
+      <div className="relative flex min-h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 text-slate-900">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-[38rem] rounded-full bg-emerald-300/20 blur-3xl"
+        />
 
-      <PublicHeader variant="light" />
-
-      {/* Main Split Content */}
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-6 sm:gap-10 sm:px-6 sm:py-10 lg:grid-cols-12">
+        {/* Main Split Content */}
+        <div className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-6 sm:gap-10 sm:px-6 sm:py-10 lg:grid-cols-12">
         {/* Left Value Prop + 3D Bot Mascot */}
         <div className="hidden lg:col-span-6 lg:block">
           <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 xl:text-5xl">
@@ -363,19 +338,8 @@ function SignupPageInner() {
             </p>
           </div>
         </div>
-      </main>
-
-      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pb-6 text-xs text-slate-500 sm:gap-x-5 sm:px-6">
-        {PUBLIC_FOOTER_LINKS.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="hover:text-slate-800"
-          >
-            {link.label}
-          </Link>
-        ))}
-      </footer>
-    </div>
+        </div>
+      </div>
+    </PublicShell>
   );
 }
