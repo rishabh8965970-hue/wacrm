@@ -21,10 +21,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
+  normalizePhone,
   parseInternationalPhone,
   phoneVariants,
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils';
+import { getOptedOutPhoneSet } from '@/lib/whatsapp/opt-out';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
@@ -145,12 +147,18 @@ export async function createBroadcast(
   // `to` is raw integrator input, so the leading `+` is required — a
   // national-format number would otherwise be delivered to whichever
   // country its leading digits spell (issue #586).
+  const optedOutPhones = await getOptedOutPhoneSet(db, accountId);
+
   const resolved: { contactId: string; phone: string; params: string[] }[] = [];
   let rejected = 0;
   for (const r of recipients) {
     const to = typeof r.to === 'string' ? r.to : '';
     const sanitized = parseInternationalPhone(to);
     if (!sanitized) {
+      rejected++;
+      continue;
+    }
+    if (optedOutPhones.has(normalizePhone(sanitized))) {
       rejected++;
       continue;
     }
