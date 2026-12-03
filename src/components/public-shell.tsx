@@ -1,11 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
-import {
-  PUBLIC_FOOTER_LINKS,
-  PUBLIC_NAV_LINKS,
-  PublicHeader,
-} from "@/components/public-header";
+import { PublicHeader } from "@/components/public-header";
+import { PUBLIC_FOOTER_LINKS } from "@/components/public-nav";
 
 interface PublicShellProps {
   children: ReactNode;
@@ -18,10 +15,7 @@ export function PublicShell({
 }: PublicShellProps) {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#071426] text-white">
-      <PublicHeader
-        isAuthenticated={isAuthenticated}
-        navLinks={PUBLIC_NAV_LINKS}
-      />
+      <PublicHeader isAuthenticated={isAuthenticated} />
 
       <main className="min-w-0 flex-1 bg-white text-slate-900">{children}</main>
 
