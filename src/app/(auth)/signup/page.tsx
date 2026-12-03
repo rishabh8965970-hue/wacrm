@@ -40,7 +40,17 @@ function SignupPageInner() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
   const supabase = createClient();
+
+  const buildRedirectUrl = () => {
+    const next = inviteToken
+      ? `/join/${encodeURIComponent(inviteToken)}`
+      : "/dashboard";
+    return `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,11 +73,6 @@ function SignupPageInner() {
 
     setLoading(true);
 
-    const next = inviteToken
-      ? `/join/${encodeURIComponent(inviteToken)}`
-      : "/dashboard";
-    const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -75,7 +80,7 @@ function SignupPageInner() {
         data: {
           full_name: fullName,
         },
-        emailRedirectTo,
+        emailRedirectTo: buildRedirectUrl(),
       },
     });
 
@@ -87,6 +92,30 @@ function SignupPageInner() {
 
     setSuccess(true);
     setLoading(false);
+  };
+
+  const handleResendEmail = async () => {
+    if (!email || resending) return;
+    setResending(true);
+    setResendMessage(null);
+    setResendError(null);
+
+    const { error: resendErr } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: {
+        emailRedirectTo: buildRedirectUrl(),
+      },
+    });
+
+    setResending(false);
+    if (resendErr) {
+      setResendError(resendErr.message);
+      return;
+    }
+    setResendMessage(
+      "Verification email re-sent. Please check Inbox, Spam, or Promotions."
+    );
   };
 
   if (success) {
@@ -116,13 +145,34 @@ function SignupPageInner() {
                 ),
               })}
             </p>
+            <p className="mt-2 text-xs text-slate-500">
+              Also check your Spam or Promotions folder if it doesn&apos;t arrive within a minute.
+            </p>
+            {resendMessage && (
+              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
+                {resendMessage}
+              </div>
+            )}
+            {resendError && (
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-600">
+                {resendError}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleResendEmail}
+              disabled={resending}
+              className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#16a34a] to-[#0d9488] text-sm font-bold text-white shadow-md shadow-emerald-500/20 hover:opacity-95 disabled:opacity-60"
+            >
+              {resending ? "Resending..." : "Resend verification email"}
+            </button>
             <Link
               href={
                 inviteToken
                   ? `/login?invite=${encodeURIComponent(inviteToken)}`
                   : "/login"
               }
-              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+              className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-slate-100"
             >
               {t("backToSignIn")}
             </Link>
