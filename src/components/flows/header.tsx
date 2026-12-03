@@ -22,11 +22,13 @@
  * /flows/[id]/runs) — those don't belong in the hook.
  */
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   CircleDot,
+  FlaskConical,
   History,
   Loader2,
   PauseCircle,
@@ -42,10 +44,12 @@ import {
   useFlowEditor,
   type BuilderState,
 } from "./flow-editor-state";
+import { FlowSimulatorDialog } from "./flow-simulator";
 
 export function EditorHeader() {
   const router = useRouter();
   const t = useTranslations("Flows.header");
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
   const {
     flow,
     state,
@@ -95,8 +99,17 @@ export function EditorHeader() {
           </span>
         )}
 
-        {/* ---- right: runs · delete · activate · save ---- */}
+        {/* ---- right: test · runs · delete · activate · save ---- */}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSimulatorOpen(true)}
+            title="Test this flow interactively in a simulated WhatsApp chat"
+          >
+            <FlaskConical className="h-3.5 w-3.5 text-primary" />
+            Test Flow
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -169,6 +182,10 @@ export function EditorHeader() {
         placeholder={t("descriptionPlaceholder")}
         aria-label={t("descriptionLabel")}
         className="w-full max-w-[78ch] rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] text-muted-foreground outline-none transition-colors placeholder:text-muted-foreground/60 hover:bg-muted/50 focus:border-primary focus:bg-transparent focus:text-foreground"
+      />
+      <FlowSimulatorDialog
+        open={simulatorOpen}
+        onOpenChange={setSimulatorOpen}
       />
     </div>
   );

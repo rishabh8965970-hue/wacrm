@@ -56,12 +56,21 @@ export interface FlowTemplateNode {
     | Record<string, unknown>;
 }
 
+export type FlowTemplateIcon =
+  | "MessageSquare"
+  | "HelpCircle"
+  | "UserPlus"
+  | "ShoppingBag"
+  | "CalendarCheck"
+  | "PackageSearch"
+  | "Star";
+
 export interface FlowTemplate {
   slug: string;
   name: string;
   description: string;
   /** Used by the gallery to surface a relevant icon. lucide-react name. */
-  icon: "MessageSquare" | "HelpCircle" | "UserPlus";
+  icon: FlowTemplateIcon;
   trigger_type: "keyword" | "first_inbound_message" | "manual";
   trigger_config: KeywordTriggerConfig | Record<string, unknown>;
   entry_node_id: string;
@@ -298,6 +307,405 @@ const LEAD_CAPTURE: FlowTemplate = {
 };
 
 // ============================================================
+// 4. Product & Pricing Enquiry Bot
+// ============================================================
+const PRODUCT_ENQUIRY_BOT: FlowTemplate = {
+  slug: "product_enquiry_bot",
+  name: "Product & Pricing Enquiry Bot",
+  description:
+    "Qualify incoming product/pricing leads, capture team size or demo time, and hand off warm enquiries to sales.",
+  icon: "ShoppingBag",
+  trigger_type: "keyword",
+  trigger_config: {
+    keywords: ["price", "pricing", "plan", "plans", "catalog", "demo", "quote"],
+    match_type: "contains",
+  },
+  entry_node_id: "start",
+  nodes: [
+    {
+      node_key: "start",
+      node_type: "start",
+      config: { next_node_key: "enquiry_menu" },
+    },
+    {
+      node_key: "enquiry_menu",
+      node_type: "send_buttons",
+      config: {
+        header_text: "Plans & Product Enquiry",
+        text: "Thanks for reaching out! How can we help you today?",
+        footer_text: "Select an option below",
+        buttons: [
+          {
+            reply_id: "plans_pricing",
+            title: "Plans & Pricing",
+            next_node_key: "ask_team_size",
+          },
+          {
+            reply_id: "book_demo",
+            title: "Book Live Demo",
+            next_node_key: "ask_demo_slot",
+          },
+          {
+            reply_id: "talk_sales",
+            title: "Talk to Sales",
+            next_node_key: "sales_handoff",
+          },
+        ],
+      } as SendButtonsNodeConfig,
+    },
+    {
+      node_key: "ask_team_size",
+      node_type: "collect_input",
+      config: {
+        prompt_text:
+          "How many team members or WhatsApp numbers do you want to connect?",
+        var_key: "team_size",
+        next_node_key: "pricing_info",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "pricing_info",
+      node_type: "send_message",
+      config: {
+        text: "Got it ({{vars.team_size}}). Our plans start from ₹999/month with Team Inbox, Broadcasts, Chatbot & AI replies. Connecting you with our advisor for a tailored quote!",
+        next_node_key: "sales_handoff",
+      } as SendMessageNodeConfig,
+    },
+    {
+      node_key: "ask_demo_slot",
+      node_type: "collect_input",
+      config: {
+        prompt_text:
+          "Great! What day and time works best for your 15-min live walkthrough?",
+        var_key: "demo_slot",
+        next_node_key: "demo_ack",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "demo_ack",
+      node_type: "send_message",
+      config: {
+        text: "Thanks! We've noted your preferred slot ({{vars.demo_slot}}). Assigning our specialist to confirm your calendar invite.",
+        next_node_key: "sales_handoff",
+      } as SendMessageNodeConfig,
+    },
+    {
+      node_key: "sales_handoff",
+      node_type: "handoff",
+      config: {
+        note: "Product enquiry lead | Team/Need: {{vars.team_size}} | Demo Slot: {{vars.demo_slot}}",
+      } as HandoffNodeConfig,
+    },
+  ],
+};
+
+// ============================================================
+// 5. Appointment & Demo Booking Bot
+// ============================================================
+const APPOINTMENT_BOOKING_BOT: FlowTemplate = {
+  slug: "appointment_booking_bot",
+  name: "Appointment Booking Bot",
+  description:
+    "Let customers pick an appointment type, collect name, date, and preferred time slot, and confirm automatically.",
+  icon: "CalendarCheck",
+  trigger_type: "keyword",
+  trigger_config: {
+    keywords: ["book", "appointment", "slot", "schedule", "meeting"],
+    match_type: "contains",
+  },
+  entry_node_id: "start",
+  nodes: [
+    {
+      node_key: "start",
+      node_type: "start",
+      config: { next_node_key: "service_type" },
+    },
+    {
+      node_key: "service_type",
+      node_type: "send_buttons",
+      config: {
+        header_text: "Book an Appointment",
+        text: "Please select the type of session you would like to schedule:",
+        buttons: [
+          {
+            reply_id: "demo",
+            title: "Product Demo",
+            next_node_key: "ask_name",
+          },
+          {
+            reply_id: "consult",
+            title: "Consultation",
+            next_node_key: "ask_name",
+          },
+          {
+            reply_id: "support_call",
+            title: "Support Call",
+            next_node_key: "ask_name",
+          },
+        ],
+      } as SendButtonsNodeConfig,
+    },
+    {
+      node_key: "ask_name",
+      node_type: "collect_input",
+      config: {
+        prompt_text: "What is your full name?",
+        var_key: "customer_name",
+        next_node_key: "ask_date",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "ask_date",
+      node_type: "collect_input",
+      config: {
+        prompt_text:
+          "Thanks {{vars.customer_name}}! Which date would you prefer? (e.g., Tomorrow or 10 Dec)",
+        var_key: "preferred_date",
+        next_node_key: "ask_time",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "ask_time",
+      node_type: "collect_input",
+      config: {
+        prompt_text: "And what time works best for you? (e.g., 4:00 PM IST)",
+        var_key: "preferred_time",
+        next_node_key: "booking_confirm",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "booking_confirm",
+      node_type: "send_message",
+      config: {
+        text: "Booking request received for {{vars.customer_name}} on {{vars.preferred_date}} at {{vars.preferred_time}}. Our team will confirm shortly!",
+        next_node_key: "booking_handoff",
+      } as SendMessageNodeConfig,
+    },
+    {
+      node_key: "booking_handoff",
+      node_type: "handoff",
+      config: {
+        note: "Appointment booking: {{vars.customer_name}} requested {{vars.preferred_date}} at {{vars.preferred_time}}",
+      } as HandoffNodeConfig,
+    },
+  ],
+};
+
+// ============================================================
+// 6. Order Status & Support Router
+// ============================================================
+const ORDER_SUPPORT_BOT: FlowTemplate = {
+  slug: "order_support_bot",
+  name: "Order & Support Router",
+  description:
+    "Self-serve WhatsApp menu for order tracking, address updates, payment help, and live support escalation.",
+  icon: "PackageSearch",
+  trigger_type: "keyword",
+  trigger_config: {
+    keywords: ["order", "track", "delivery", "status", "support", "invoice"],
+    match_type: "contains",
+  },
+  entry_node_id: "start",
+  nodes: [
+    {
+      node_key: "start",
+      node_type: "start",
+      config: { next_node_key: "support_list" },
+    },
+    {
+      node_key: "support_list",
+      node_type: "send_list",
+      config: {
+        header_text: "Order & Billing Help",
+        text: "Choose what you need help with from the menu below:",
+        button_label: "Select Option",
+        sections: [
+          {
+            title: "Order & Delivery",
+            rows: [
+              {
+                reply_id: "track_order",
+                title: "Track My Order",
+                description: "Get live shipping & dispatch updates",
+                next_node_key: "ask_order_id",
+              },
+              {
+                reply_id: "change_address",
+                title: "Change Address",
+                description: "Update delivery address before dispatch",
+                next_node_key: "ask_address",
+              },
+              {
+                reply_id: "billing_help",
+                title: "Payment & Invoice",
+                description: "Request invoice PDF or billing help",
+                next_node_key: "billing_msg",
+              },
+            ],
+          },
+          {
+            title: "Live Assistance",
+            rows: [
+              {
+                reply_id: "live_agent",
+                title: "Talk to Agent",
+                description: "Connect directly with support team",
+                next_node_key: "agent_handoff",
+              },
+            ],
+          },
+        ],
+      } as SendListNodeConfig,
+    },
+    {
+      node_key: "ask_order_id",
+      node_type: "collect_input",
+      config: {
+        prompt_text: "Please share your Order ID (e.g., #ORD-4821):",
+        var_key: "order_id",
+        next_node_key: "order_ack",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "order_ack",
+      node_type: "send_message",
+      config: {
+        text: "Thanks! Checking live status for order {{vars.order_id}}. An executive will reply with tracking details shortly.",
+        next_node_key: "agent_handoff",
+      } as SendMessageNodeConfig,
+    },
+    {
+      node_key: "ask_address",
+      node_type: "collect_input",
+      config: {
+        prompt_text:
+          "Please reply with your updated Order ID and full delivery address:",
+        var_key: "new_address",
+        next_node_key: "agent_handoff",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "billing_msg",
+      node_type: "send_message",
+      config: {
+        text: "For invoice copies or payment questions, connecting you to our billing desk right away.",
+        next_node_key: "agent_handoff",
+      } as SendMessageNodeConfig,
+    },
+    {
+      node_key: "agent_handoff",
+      node_type: "handoff",
+      config: {
+        note: "Order support request | Order ID: {{vars.order_id}} | Address: {{vars.new_address}}",
+      } as HandoffNodeConfig,
+    },
+  ],
+};
+
+// ============================================================
+// 7. Customer Feedback & Rating Collector
+// ============================================================
+const FEEDBACK_REVIEW_BOT: FlowTemplate = {
+  slug: "feedback_review_bot",
+  name: "Feedback & Rating Collector",
+  description:
+    "Collect quick 1-tap customer ratings after orders or support chats and escalate unhappy feedback to a manager.",
+  icon: "Star",
+  trigger_type: "manual",
+  trigger_config: {},
+  entry_node_id: "start",
+  nodes: [
+    {
+      node_key: "start",
+      node_type: "start",
+      config: { next_node_key: "ask_rating" },
+    },
+    {
+      node_key: "ask_rating",
+      node_type: "send_buttons",
+      config: {
+        header_text: "Quick Feedback",
+        text: "How was your experience with us? Tap a rating below:",
+        buttons: [
+          {
+            reply_id: "loved_it",
+            title: "Loved It (5★)",
+            next_node_key: "ask_praise",
+          },
+          {
+            reply_id: "good_ok",
+            title: "Okay (3-4★)",
+            next_node_key: "ask_improve",
+          },
+          {
+            reply_id: "needs_work",
+            title: "Needs Work",
+            next_node_key: "ask_issue",
+          },
+        ],
+      } as SendButtonsNodeConfig,
+    },
+    {
+      node_key: "ask_praise",
+      node_type: "collect_input",
+      config: {
+        prompt_text:
+          "Awesome! What did you like most? (Reply with a quick line or skip)",
+        var_key: "feedback",
+        next_node_key: "thank_happy",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "thank_happy",
+      node_type: "send_message",
+      config: {
+        text: "Thank you so much for your kind feedback! We look forward to serving you again.",
+        next_node_key: "end",
+      } as SendMessageNodeConfig,
+    },
+    {
+      node_key: "ask_improve",
+      node_type: "collect_input",
+      config: {
+        prompt_text: "Thanks for rating us! How can we make it a 5-star experience?",
+        var_key: "feedback",
+        next_node_key: "thank_improve",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "thank_improve",
+      node_type: "send_message",
+      config: {
+        text: "We appreciate your suggestions and have shared them with our team.",
+        next_node_key: "end",
+      } as SendMessageNodeConfig,
+    },
+    {
+      node_key: "ask_issue",
+      node_type: "collect_input",
+      config: {
+        prompt_text:
+          "Sorry to hear that! Please tell us briefly what went wrong so our team can fix it right away:",
+        var_key: "issue",
+        next_node_key: "issue_handoff",
+      } as CollectInputNodeConfig,
+    },
+    {
+      node_key: "issue_handoff",
+      node_type: "handoff",
+      config: {
+        note: "Priority low-rating escalation | Customer issue: {{vars.issue}}",
+      } as HandoffNodeConfig,
+    },
+    {
+      node_key: "end",
+      node_type: "end",
+      config: {},
+    },
+  ],
+};
+
+// ============================================================
 // Registry
 // ============================================================
 
@@ -305,6 +713,10 @@ const TEMPLATES: Record<string, FlowTemplate> = {
   welcome_menu: WELCOME_MENU,
   faq_bot: FAQ_BOT,
   lead_capture: LEAD_CAPTURE,
+  product_enquiry_bot: PRODUCT_ENQUIRY_BOT,
+  appointment_booking_bot: APPOINTMENT_BOOKING_BOT,
+  order_support_bot: ORDER_SUPPORT_BOT,
+  feedback_review_bot: FEEDBACK_REVIEW_BOT,
 };
 
 export function getFlowTemplate(slug: string): FlowTemplate | null {
