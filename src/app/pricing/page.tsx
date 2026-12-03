@@ -259,6 +259,20 @@ export default async function PricingPage() {
               </div>
             ))}
           </div>
+
+          <div className="mt-6 flex flex-col items-start justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-slate-700 sm:flex-row sm:items-center sm:px-5">
+            <span>
+              <strong className="text-slate-900">No-Refund Policy:</strong> All
+              paid subscriptions, AI credits, setup fees, and Meta API charges
+              are non-refundable once processed.
+            </span>
+            <Link
+              href="/refund-policy"
+              className="whitespace-nowrap font-semibold text-emerald-700 hover:underline"
+            >
+              Read Refund Policy →
+            </Link>
+          </div>
         </div>
       </section>
 

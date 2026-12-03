@@ -86,9 +86,9 @@ export default function TermsPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
             <h2 className="text-lg font-bold text-slate-900">
-              5. Service Availability &amp; Meta Billing
+              5. Service Availability, Meta Billing &amp; No-Refund Policy
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
               Message delivery and WhatsApp Cloud API charges are governed by
@@ -99,7 +99,16 @@ export default function TermsPage() {
               >
                 Pricing &amp; Meta Charges
               </Link>{" "}
-              page for details. To the maximum extent permitted by law,
+              page for details. All ChatStack subscription payments, AI credits,
+              onboarding fees, and wallet recharges are strictly non-refundable
+              under our{" "}
+              <Link
+                href="/refund-policy"
+                className="font-semibold text-emerald-700 hover:underline"
+              >
+                Refund &amp; Cancellation Policy
+              </Link>
+              . To the maximum extent permitted by law,
               ChatStack is not liable for indirect, incidental, or consequential
               damages arising from third-party API restrictions or outages.
             </p>
