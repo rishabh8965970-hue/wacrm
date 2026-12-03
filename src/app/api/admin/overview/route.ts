@@ -220,6 +220,11 @@ export async function GET() {
         id: string;
         account_id: string;
         plan_id: string;
+        billing_cycle?: string | null;
+        duration_days?: number | null;
+        base_amount_paise?: number | null;
+        discount_amount_paise?: number | null;
+        coupon_code?: string | null;
         amount_paise: number;
         currency: string;
         status: string;
@@ -262,4 +267,4 @@ export async function GET() {
   } catch (err) {
     return toErrorResponse(err);
   }
-        }
+}
