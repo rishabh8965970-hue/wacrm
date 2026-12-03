@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { isPaidPlanId } from '@/lib/billing/plans';
 import {
-  activateAccountPlan,
   billingAdminClient,
+  ensureAccountSubscription,
+  finalizePaidOrder,
   verifyRazorpayPaymentSignature,
 } from '@/lib/billing/server';
 
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     const admin = billingAdminClient();
     const { data: paymentRow } = await admin
       .from('billing_payments')
-      .select('id, account_id, plan_id, status')
+      .select('id, account_id, plan_id, duration_days, coupon_id, status')
       .eq('razorpay_order_id', orderId)
       .maybeSingle();
 
@@ -59,24 +60,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid plan on order.' }, { status: 400 });
     }
 
-    if (paymentRow.status !== 'paid') {
-      await admin
-        .from('billing_payments')
-        .update({
-          status: 'paid',
-          razorpay_payment_id: paymentId,
-          razorpay_signature: signature,
-        })
-        .eq('id', paymentRow.id);
-    }
-
-    const subscription = await activateAccountPlan({
+    const result = await finalizePaidOrder({
+      paymentIdField: paymentRow.id,
+      orderId,
+      paymentId,
+      signature,
       accountId: ctx.accountId,
       planId: paymentRow.plan_id,
-      days: 30,
-      razorpayOrderId: orderId,
-      razorpayPaymentId: paymentId,
+      durationDays: paymentRow.duration_days,
+      couponId: paymentRow.coupon_id,
     });
+
+    const subscription =
+      result.subscription ?? (await ensureAccountSubscription(ctx.accountId));
 
     return NextResponse.json({ ok: true, subscription });
   } catch (err) {
