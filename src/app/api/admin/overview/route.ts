@@ -40,7 +40,7 @@ export async function GET() {
         .limit(100),
       admin
         .from('whatsapp_config')
-        .select('account_id, display_phone_number, phone_number_id, calling_enabled'),
+        .select('account_id, phone_number_id, waba_id, status, calling_enabled'),
       admin.from('contacts').select('account_id'),
       admin.from('conversations').select('account_id'),
       admin.from('whatsapp_calls').select('account_id'),
@@ -100,12 +100,15 @@ export async function GET() {
     >();
     for (const cfg of (waConfigs ?? []) as Array<{
       account_id: string;
-      display_phone_number?: string | null;
       phone_number_id?: string | null;
+      waba_id?: string | null;
+      status?: string | null;
       calling_enabled?: boolean;
     }>) {
       waByAccount.set(cfg.account_id, {
-        displayPhoneNumber: cfg.display_phone_number ?? null,
+        displayPhoneNumber: cfg.phone_number_id
+          ? `ID: ${cfg.phone_number_id}`
+          : null,
         phoneNumberId: cfg.phone_number_id ?? null,
         callingEnabled: Boolean(cfg.calling_enabled),
       });
@@ -163,14 +166,20 @@ export async function GET() {
       const isSuspended = Boolean(acc.is_suspended);
       if (isSuspended) {
         suspendedCount++;
-      } else if (effective.status === 'active' && (effective.planId === 'growth' || effective.planId === 'business')) {
+      } else if (
+        !effective.isSuperAdmin &&
+        effective.status === 'active' &&
+        (effective.planId === 'growth' || effective.planId === 'business')
+      ) {
         activePaid++;
-        if (!effective.isSuperAdmin) {
-          estimatedMrrPaise += BILLING_PLANS[effective.planId as BillingPlanId].amountPaise;
-        }
-      } else if (effective.status === 'trialing' && effective.isActive) {
+        estimatedMrrPaise +=
+          BILLING_PLANS[effective.planId as BillingPlanId].amountPaise;
+      } else if (!effective.isSuperAdmin && effective.status === 'trialing' && effective.isActive) {
         activeTrials++;
-      } else if (!effective.isActive || effective.status === 'expired' || effective.status === 'cancelled') {
+      } else if (
+        !effective.isSuperAdmin &&
+        (!effective.isActive || effective.status === 'expired' || effective.status === 'cancelled')
+      ) {
         expiredCount++;
       }
 
@@ -243,4 +252,4 @@ export async function GET() {
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+            }
