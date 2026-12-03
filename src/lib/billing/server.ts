@@ -256,4 +256,59 @@ export function formatOrderReceipt(accountId: string): string {
   return `cs_${cleanId}_${ts}`.slice(0, 40);
 }
 
+/**
+ * Shared atomic payment finalization used by both Razorpay checkout verify
+ * and webhook capture. Ensures coupon redemption count is incremented at most
+ * once and activates the workspace for the exact purchased duration_days.
+ */
+export async function finalizePaidOrder(params: {
+  paymentIdField: string;
+  orderId: string;
+  paymentId: string;
+  signature?: string | null;
+  accountId: string;
+  planId: BillingPlanId;
+  durationDays?: number | null;
+  couponId?: string | null;
+}): Promise<{ transitioned: boolean; subscription: BillingSubscriptionRow | null }> {
+  const admin = billingAdminClient();
+  const { data: transitionedRow } = await admin
+    .from('billing_payments')
+    .update({
+      status: 'paid',
+      razorpay_payment_id: params.paymentId,
+      ...(params.signature ? { razorpay_signature: params.signature } : {}),
+    })
+    .eq('id', params.paymentIdField)
+    .neq('status', 'paid')
+    .select('id')
+    .maybeSingle();
+
+  const transitioned = Boolean(transitionedRow);
+  if (!transitioned) {
+    return { transitioned: false, subscription: null };
+  }
+
+  if (params.couponId) {
+    await admin.rpc('increment_billing_coupon_usage', {
+      p_coupon_id: params.couponId,
+    });
+  }
+
+  const days =
+    typeof params.durationDays === 'number' && params.durationDays > 0
+      ? params.durationDays
+      : 365;
+
+  const subscription = await activateAccountPlan({
+    accountId: params.accountId,
+    planId: params.planId,
+    days,
+    razorpayOrderId: params.orderId,
+    razorpayPaymentId: params.paymentId,
+  });
+
+  return { transitioned: true, subscription };
+}
+
 export { BILLING_PLANS, THIRTY_DAYS_MS };
