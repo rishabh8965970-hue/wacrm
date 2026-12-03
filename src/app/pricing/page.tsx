@@ -171,17 +171,17 @@ export default async function PricingPage() {
   return (
     <PublicShell isAuthenticated={isAuthenticated}>
       {/* Dark Navy Header Band */}
-      <section className="bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] py-14 text-white sm:py-16">
+      <section className="bg-gradient-to-br from-[#071426] via-[#091c2f] to-[#072627] py-10 text-white sm:py-16">
         <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1 text-xs font-medium text-emerald-300">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#22c55e]" />
-            Direct Meta Cloud API · 0% Message Markup
+          <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1 text-xs font-medium text-emerald-300">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#22c55e]" />
+            <span>Direct Meta Cloud API · 0% Message Markup</span>
           </span>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
             CRM Plans &amp;{" "}
             <span className="text-[#22c55e]">Official Meta Charges</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:mt-4 sm:text-base">
             Every workspace connects directly to Meta&apos;s official WhatsApp
             Business Cloud API. Meta conversation/message fees are billed
             directly by Meta at official rates—with zero hidden markup.
@@ -190,20 +190,20 @@ export default async function PricingPage() {
       </section>
 
       {/* Platform Plans */}
-      <section className="bg-white py-14 text-slate-900">
+      <section className="bg-white py-10 text-slate-900 sm:py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
             {WORKSPACE_PLANS.map((plan) => (
               <div
                 key={plan.name}
                 className={
                   plan.highlighted
-                    ? "relative flex flex-col justify-between rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 p-7 shadow-xl shadow-emerald-500/10"
-                    : "flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
+                    ? "relative flex min-w-0 flex-col justify-between rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 p-5 shadow-xl shadow-emerald-500/10 sm:p-7"
+                    : "flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
                 }
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-bold text-slate-900">
                       {plan.name}
                     </h2>
@@ -280,7 +280,30 @@ export default async function PricingPage() {
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          {/* Mobile-friendly cards — zero horizontal table clipping */}
+          <div className="mt-6 space-y-3 md:hidden">
+            {META_RATES_INDIA.map((row) => (
+              <div
+                key={row.category}
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <span className="text-sm font-bold text-slate-900">
+                    {row.category}
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                    {row.rate}
+                  </span>
+                </div>
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-700">
+                  {row.useCase}
+                </p>
+                <p className="mt-1.5 text-xs text-slate-500">{row.note}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-100/80 text-xs font-semibold uppercase tracking-wider text-slate-600">
