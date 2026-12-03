@@ -6,10 +6,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { BrandLogo } from "@/components/brand-logo";
-import {
-  PUBLIC_FOOTER_LINKS,
-  PublicHeader,
-} from "@/components/public-header";
+import { PublicHeader } from "@/components/public-header";
+import { PUBLIC_FOOTER_LINKS } from "@/components/public-nav";
 import {
   CheckCircle,
   CheckCircle2,
