@@ -271,6 +271,25 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           <div className="my-4 border-t border-border" />
 
           <ul className="flex flex-col gap-1">
+            {!profileLoading && profile?.is_super_admin && (
+              <li>
+                <Link
+                  href="/admin"
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
+                    pathname.startsWith("/admin")
+                      ? "bg-amber-500/15 text-amber-300"
+                      : "text-amber-400/90 hover:bg-amber-500/10 hover:text-amber-300",
+                  )}
+                >
+                  <Shield className="h-4 w-4" />
+                  <span className="flex-1">{t("superAdmin")}</span>
+                  <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300">
+                    SaaS
+                  </span>
+                </Link>
+              </li>
+            )}
             {bottomNavItems.map((item) => {
               const isActive = pathname.startsWith(item.href);
               return (
@@ -398,4 +417,4 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
       </aside>
     </>
   );
-                   }
+}
