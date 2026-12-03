@@ -152,10 +152,30 @@ export async function getEffectiveSubscriptionForAccount(
   row: BillingSubscriptionRow | null;
   effective: EffectiveSubscription;
 }> {
-  const row = await ensureAccountSubscription(accountId);
-  const effective = resolveEffectiveSubscription(row, {
-    isSuperAdmin: isSuperAdminEmail(userEmail),
-  });
+  const isSuperAdmin = isSuperAdminEmail(userEmail);
+  const [row, accRes] = await Promise.all([
+    ensureAccountSubscription(accountId),
+    billingAdminClient()
+      .from('accounts')
+      .select('is_suspended')
+      .eq('id', accountId)
+      .maybeSingle(),
+  ]);
+
+  const effective = resolveEffectiveSubscription(row, { isSuperAdmin });
+  if (!isSuperAdmin && accRes.data?.is_suspended) {
+    return {
+      row,
+      effective: {
+        ...effective,
+        status: 'cancelled',
+        isActive: false,
+        allowsBroadcasts: false,
+        allowsAutomations: false,
+        allowsApi: false,
+      },
+    };
+  }
   return { row, effective };
 }
 
