@@ -3,6 +3,8 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkAccountPlanFeature } from '@/lib/billing/server'
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { getOptedOutPhoneSet } from '@/lib/whatsapp/opt-out'
+import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder'
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body'
 import {
@@ -179,6 +181,7 @@ export async function POST(request: Request) {
       )
     }
     const templateRow = resolvedTemplate.row
+    const optedOutPhones = await getOptedOutPhoneSet(supabase, accountId)
 
     const results: BroadcastResult[] = []
     let sentCount = 0
@@ -192,6 +195,16 @@ export async function POST(request: Request) {
           phone: recipient.phone,
           status: 'failed',
           error: t('broadcast.invalidPhoneFormat'),
+        })
+        failedCount++
+        continue
+      }
+
+      if (optedOutPhones.has(normalizePhone(sanitized))) {
+        results.push({
+          phone: recipient.phone,
+          status: 'failed',
+          error: 'Contact opted out (STOP)',
         })
         failedCount++
         continue
