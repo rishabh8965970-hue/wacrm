@@ -1,6 +1,5 @@
 import {
   Coins,
-  CreditCard,
   FileText,
   Inbox,
   KeyRound,
@@ -10,6 +9,7 @@ import {
   Shield,
   Tags,
   User,
+  Users,
   UsersRound,
   Zap,
   type LucideIcon,
@@ -36,7 +36,7 @@ export const SETTINGS_SECTIONS = [
   'deals',
   'members',
   'api',
-  'billing',
+  'users',
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -49,6 +49,8 @@ export interface SectionMeta {
   label: string;
   icon: LucideIcon;
   group: 'top' | 'account' | 'workspace';
+  /** Only visible to platform super admins (e.g. the all-users list). */
+  superAdminOnly?: boolean;
 }
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
@@ -64,7 +66,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
-  billing: { id: 'billing', label: 'Billing & plans', icon: CreditCard, group: 'workspace' },
+  users: { id: 'users', label: 'Users', icon: Users, group: 'workspace', superAdminOnly: true },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [
@@ -87,4 +89,4 @@ export function resolveSection(raw: string | null): SettingsSection {
   if (raw === 'tags' || raw === 'custom-fields') return 'fields';
   if (isSection(raw)) return raw;
   return DEFAULT_SECTION;
-}
+  }
