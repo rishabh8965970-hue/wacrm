@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicShell } from "@/components/public-shell";
+import { BUSINESS_INFO } from "@/lib/business-info";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -32,19 +33,23 @@ export default function TermsPage() {
               1. Acceptance of Terms
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              By accessing or using ChatStack WhatsApp CRM
+              By accessing or using {BUSINESS_INFO.brandName}{" "}
               (&ldquo;ChatStack&rdquo;, &ldquo;the Service&rdquo;) at{" "}
               <span className="font-medium text-slate-900">
-                https://chatstack.cloud
+                {BUSINESS_INFO.websiteUrl}
               </span>
-              , you agree to be bound by these Terms of Service and our{" "}
+              , operated by{" "}
+              <strong className="text-slate-900">{BUSINESS_INFO.legalName}</strong>{" "}
+              ({BUSINESS_INFO.entityType}, {BUSINESS_INFO.address}), you agree
+              to be bound by these Terms of Service and our{" "}
               <Link
                 href="/privacy"
                 className="font-semibold text-emerald-700 hover:underline"
               >
                 Privacy Policy
               </Link>
-              .
+              . Disputes shall be subject to the jurisdiction of courts in Harda,
+              Madhya Pradesh, India.
             </p>
           </div>
 
@@ -117,19 +122,28 @@ export default function TermsPage() {
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 sm:p-8">
             <h2 className="text-lg font-bold text-slate-900">6. Contact</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-700">
-              Questions about these Terms can be sent via our{" "}
+              Questions about these Terms can be sent to{" "}
+              <strong className="text-slate-900">{BUSINESS_INFO.legalName}</strong>{" "}
+              ({BUSINESS_INFO.address}) via our{" "}
               <Link
                 href="/contact"
                 className="font-semibold text-emerald-700 hover:underline"
               >
                 Contact page
-              </Link>{" "}
-              or by email to{" "}
+              </Link>
+              , by phone at{" "}
               <a
-                href="mailto:noreply@chatstack.cloud"
+                href={BUSINESS_INFO.supportPhoneHref}
                 className="font-semibold text-emerald-700 hover:underline"
               >
-                noreply@chatstack.cloud
+                {BUSINESS_INFO.supportPhoneDisplay}
+              </a>
+              , or by email to{" "}
+              <a
+                href={`mailto:${BUSINESS_INFO.supportEmail}`}
+                className="font-semibold text-emerald-700 hover:underline"
+              >
+                {BUSINESS_INFO.supportEmail}
               </a>
               .
             </p>

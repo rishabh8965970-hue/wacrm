@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { PublicHeader } from "@/components/public-header";
 import { PUBLIC_FOOTER_LINKS } from "@/components/public-nav";
+import { BUSINESS_INFO } from "@/lib/business-info";
 
 interface PublicShellProps {
   children: ReactNode;
@@ -51,10 +52,22 @@ export function PublicShell({
 
           <div className="mt-8 flex flex-col justify-between gap-2 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
             <p>
-              © {new Date().getFullYear()} ChatStack WhatsApp CRM
-              (chatstack.cloud). All rights reserved.
+              © {new Date().getFullYear()} {BUSINESS_INFO.brandName} — Operated by{" "}
+              <span className="text-slate-200 font-medium">
+                {BUSINESS_INFO.legalName}
+              </span>{" "}
+              ({BUSINESS_INFO.entityType}). All rights reserved.
             </p>
-            <p>Support: noreply@chatstack.cloud</p>
+            <p>
+              {BUSINESS_INFO.address} · Phone:{" "}
+              <a
+                href={BUSINESS_INFO.supportPhoneHref}
+                className="text-slate-200 hover:underline"
+              >
+                {BUSINESS_INFO.supportPhoneDisplay}
+              </a>{" "}
+              · Email: {BUSINESS_INFO.supportEmail}
+            </p>
           </div>
         </div>
       </footer>
