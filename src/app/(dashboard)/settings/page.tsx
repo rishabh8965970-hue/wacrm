@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -19,7 +19,7 @@ import { DealsSettings } from '@/components/settings/deals-settings';
 import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
-import { BillingSettings } from '@/components/settings/billing-settings';
+import { PlatformUsersPanel } from '@/components/settings/platform-users-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -44,15 +44,25 @@ export default function SettingsPage() {
 function SettingsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { defaultCurrency } = useAuth();
+  const { defaultCurrency, profile } = useAuth();
   const { mode } = useTheme();
   const t = useTranslations('Settings');
+  const isSuperAdmin = Boolean(profile?.is_super_admin);
+
+  // Billing moved out of Settings to its own top-level `/billing` page.
+  // Keep old `?tab=billing` deep links working by redirecting there.
+  const rawTab = searchParams.get('tab');
+  useEffect(() => {
+    if (rawTab === 'billing') router.replace('/billing');
+  }, [rawTab, router]);
 
   // The URL (`?tab=`) is the single source of truth for the active
   // section — deep-linkable, and it keeps the existing links in the
   // app sidebar/header working. Legacy tab values (tags, custom-fields)
   // resolve onto their new home; unknown/empty → the Overview landing.
-  const section = resolveSection(searchParams.get('tab'));
+  const resolved = resolveSection(rawTab);
+  const section: SettingsSection =
+    resolved === 'users' && !isSuperAdmin ? 'overview' : resolved;
 
   const go = (next: SettingsSection) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -84,7 +94,7 @@ function SettingsPageInner() {
     deals: <DealsSettings />,
     members: <MembersTab />,
     api: <ApiKeysSettings />,
-    billing: <BillingSettings />,
+    users: isSuperAdmin ? <PlatformUsersPanel /> : null,
   };
 
   return (
@@ -99,7 +109,12 @@ function SettingsPageInner() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
-        <SettingsRail active={section} onSelect={go} hints={hints} />
+        <SettingsRail
+          active={section}
+          onSelect={go}
+          hints={hints}
+          isSuperAdmin={isSuperAdmin}
+        />
         <div className="min-w-0">{panel[section]}</div>
       </div>
     </div>
