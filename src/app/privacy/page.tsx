@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicShell } from "@/components/public-shell";
+import { BUSINESS_INFO } from "@/lib/business-info";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -30,12 +31,15 @@ export default function PrivacyPolicyPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <h2 className="text-lg font-bold text-slate-900">1. Overview</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              ChatStack WhatsApp CRM (&ldquo;ChatStack&rdquo;, &ldquo;we&rdquo;,
-              &ldquo;our&rdquo;) provides customer relationship management,
-              shared inbox, broadcast, and automation tools built on the
-              official Meta WhatsApp Business Cloud API. This Privacy Policy
-              explains what information we collect, how we use it, and how you
-              can request deletion of your data.
+              {BUSINESS_INFO.brandName} (&ldquo;ChatStack&rdquo;, &ldquo;we&rdquo;,
+              &ldquo;our&rdquo;), operated by{" "}
+              <strong className="text-slate-900">{BUSINESS_INFO.legalName}</strong>{" "}
+              ({BUSINESS_INFO.entityType}, {BUSINESS_INFO.address}), provides
+              customer relationship management, shared inbox, broadcast, and
+              automation tools built on the official Meta WhatsApp Business
+              Cloud API. This Privacy Policy explains what information we
+              collect, how we use it, and how you can request deletion of your
+              data.
             </p>
           </div>
 
@@ -123,8 +127,14 @@ export default function PrivacyPolicyPage() {
               >
                 noreply@chatstack.cloud
               </a>{" "}
-              with your registered account email. Deletion requests are
-              processed promptly.
+              with your registered account email, or call{" "}
+              <a
+                href={BUSINESS_INFO.supportPhoneHref}
+                className="font-semibold text-emerald-700 hover:underline"
+              >
+                {BUSINESS_INFO.supportPhoneDisplay}
+              </a>
+              . Deletion requests are processed promptly.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
