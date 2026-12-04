@@ -36,7 +36,7 @@ export function BillingBanner() {
           </span>
         </div>
         <Link
-          href="/settings?tab=billing"
+          href="/billing"
           className="rounded-full bg-red-500 px-3 py-1 font-semibold text-white hover:bg-red-400"
         >
           Upgrade Plan
@@ -56,7 +56,7 @@ export function BillingBanner() {
           </span>
         </div>
         <Link
-          href="/settings?tab=billing"
+          href="/billing"
           className="font-semibold text-emerald-300 underline hover:text-emerald-200"
         >
           View Plans →

@@ -10,6 +10,7 @@ import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   Bell,
   Bot,
+  CreditCard,
   Crown,
   GitBranch,
   LayoutDashboard,
@@ -292,6 +293,23 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 </Link>
               </li>
             )}
+            <li>
+              <Link
+                href="/billing"
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
+                  pathname.startsWith("/billing")
+                    ? "bg-emerald-500/15 text-emerald-500"
+                    : "text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-500 dark:text-emerald-400",
+                )}
+              >
+                <CreditCard className="h-4 w-4" />
+                <span className="flex-1">Plans &amp; Billing</span>
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-500">
+                  Upgrade
+                </span>
+              </Link>
+            </li>
             {bottomNavItems.map((item) => {
               const isActive = pathname.startsWith(item.href);
               return (
@@ -419,4 +437,4 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
       </aside>
     </>
   );
-              }
+}

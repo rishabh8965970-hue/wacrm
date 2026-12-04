@@ -180,7 +180,7 @@ export function PricingPlansSection({
               </div>
 
               <Link
-                href={isAuthenticated ? '/settings?tab=billing' : plan.ctaHref}
+                href={isAuthenticated ? '/billing' : plan.ctaHref}
                 className={
                   plan.highlighted
                     ? 'mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-600 text-sm font-bold text-white shadow-md shadow-emerald-500/20 hover:bg-emerald-500'
