@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicShell } from "@/components/public-shell";
+import { BUSINESS_INFO } from "@/lib/business-info";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -44,7 +45,9 @@ export default async function RefundPolicyPage() {
               1. Strict No-Refund Policy (All Sales Are Final)
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-700">
-              ChatStack WhatsApp CRM follows a{" "}
+              {BUSINESS_INFO.brandName} (operated by{" "}
+              <strong className="text-slate-900">{BUSINESS_INFO.legalName}</strong>
+              , {BUSINESS_INFO.entityType}, {BUSINESS_INFO.address}) follows a{" "}
               <strong className="text-slate-900">
                 100% strict No-Refund Policy
               </strong>
@@ -155,13 +158,22 @@ export default async function RefundPolicyPage() {
             <p className="mt-2 text-sm leading-relaxed text-slate-700">
               For billing inquiries or cancellation requests prior to your next
               renewal cycle, contact{" "}
+              <strong className="text-slate-900">{BUSINESS_INFO.legalName}</strong>{" "}
+              at{" "}
               <a
-                href="mailto:noreply@chatstack.cloud"
+                href={`mailto:${BUSINESS_INFO.supportEmail}`}
                 className="font-semibold text-emerald-700 hover:underline"
               >
-                noreply@chatstack.cloud
+                {BUSINESS_INFO.supportEmail}
               </a>{" "}
-              or visit our{" "}
+              or{" "}
+              <a
+                href={BUSINESS_INFO.supportPhoneHref}
+                className="font-semibold text-emerald-700 hover:underline"
+              >
+                {BUSINESS_INFO.supportPhoneDisplay}
+              </a>
+              , or visit our{" "}
               <Link
                 href="/contact"
                 className="font-semibold text-emerald-700 hover:underline"
@@ -175,4 +187,4 @@ export default async function RefundPolicyPage() {
       </section>
     </PublicShell>
   );
-      }
+}
