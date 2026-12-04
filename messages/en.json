@@ -1971,7 +1971,8 @@
       "inbox": "Inbox",
       "members": "Team members",
       "api": "API keys",
-      "billing": "Billing & plans"
+      "billing": "Billing & plans",
+      "users": "Users"
     },
     "groups": {
       "account": "Account",
