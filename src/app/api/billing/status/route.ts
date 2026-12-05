@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
 import {
   billingAdminClient,
+  getConfiguredCyclePricesInr,
   getEffectiveSubscriptionForAccount,
   isRazorpayConfigured,
   isSuperAdminEmail,
@@ -15,10 +16,10 @@ export async function GET() {
     } = await ctx.supabase.auth.getUser();
     const email = user?.email ?? null;
 
-    const { row, effective } = await getEffectiveSubscriptionForAccount(
-      ctx.accountId,
-      email,
-    );
+    const [{ row, effective }, cyclePrices] = await Promise.all([
+      getEffectiveSubscriptionForAccount(ctx.accountId, email),
+      getConfiguredCyclePricesInr(),
+    ]);
 
     const admin = billingAdminClient();
     const { data: payments } = await admin
@@ -33,6 +34,7 @@ export async function GET() {
     return NextResponse.json({
       subscription: row,
       effective,
+      cyclePrices,
       payments: payments ?? [],
       razorpayConfigured: isRazorpayConfigured(),
       isSuperAdmin: isSuperAdminEmail(email),
