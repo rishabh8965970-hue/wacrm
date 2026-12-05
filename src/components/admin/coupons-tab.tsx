@@ -45,15 +45,9 @@ import {
   BILLING_CYCLE_LIST,
   BILLING_CYCLES,
   type BillingCycleId,
-  type PaidPlanId,
 } from '@/lib/billing/plans';
 import type { BillingCouponRow, CouponDiscountType } from '@/lib/billing/coupons';
 import { cn } from '@/lib/utils';
-
-const PAID_PLAN_OPTIONS: { id: PaidPlanId; label: string }[] = [
-  { id: 'growth', label: 'Growth' },
-  { id: 'business', label: 'Business' },
-];
 
 function generateRandomCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -77,10 +71,6 @@ export function AdminCouponsTab() {
   const [description, setDescription] = useState('');
   const [discountType, setDiscountType] = useState<CouponDiscountType>('percent');
   const [discountValue, setDiscountValue] = useState('20');
-  const [selectedPlans, setSelectedPlans] = useState<PaidPlanId[]>([
-    'growth',
-    'business',
-  ]);
   const [selectedCycles, setSelectedCycles] = useState<BillingCycleId[]>([
     '12m',
     '6m',
@@ -111,16 +101,6 @@ export function AdminCouponsTab() {
   useEffect(() => {
     void loadCoupons();
   }, [loadCoupons]);
-
-  function togglePlan(planId: PaidPlanId) {
-    setSelectedPlans((prev) =>
-      prev.includes(planId)
-        ? prev.length > 1
-          ? prev.filter((p) => p !== planId)
-          : prev
-        : [...prev, planId],
-    );
-  }
 
   function toggleCycle(cycleId: BillingCycleId) {
     setSelectedCycles((prev) =>
@@ -161,7 +141,7 @@ export function AdminCouponsTab() {
           description: description.trim() || null,
           discountType,
           discountValue: numericValue,
-          applicablePlans: selectedPlans,
+          applicablePlans: ['growth', 'business'],
           applicableCycles: selectedCycles,
           maxUses: maxUses.trim() ? Number(maxUses) : null,
           expiresAt: expiresDate
@@ -347,30 +327,9 @@ export function AdminCouponsTab() {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Applicable Plans</Label>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {PAID_PLAN_OPTIONS.map((plan) => {
-                    const active = selectedPlans.includes(plan.id);
-                    return (
-                      <Button
-                        key={plan.id}
-                        type="button"
-                        size="sm"
-                        variant={active ? 'default' : 'outline'}
-                        onClick={() => togglePlan(plan.id)}
-                        className="h-7 text-xs"
-                      >
-                        {plan.label}
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Applicable Billing Cycles</Label>
+                <Label>Applicable Billing Cycles (All-in-One Pro Plan)</Label>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {BILLING_CYCLE_LIST.map((cycleId) => {
                     const active = selectedCycles.includes(cycleId);
@@ -524,15 +483,12 @@ export function AdminCouponsTab() {
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-1">
-                            {(coupon.applicable_plans ?? []).map((p) => (
-                              <Badge
-                                key={p}
-                                variant="outline"
-                                className="text-[10px] capitalize"
-                              >
-                                {p}
-                              </Badge>
-                            ))}
+                            <Badge
+                              variant="outline"
+                              className="text-[10px]"
+                            >
+                              Pro Plan
+                            </Badge>
                             {(coupon.applicable_cycles ?? []).map((c) => (
                               <Badge
                                 key={c}
@@ -607,4 +563,4 @@ export function AdminCouponsTab() {
       </Card>
     </div>
   );
-                }
+}
