@@ -8,23 +8,31 @@ import {
   BILLING_CYCLES,
   BILLING_PLANS,
   DEFAULT_BILLING_CYCLE,
+  PRIMARY_PAID_PLAN_ID,
+  computeCycleSavingsBadge,
   getPlanCyclePricing,
   type BillingCycleId,
+  type CyclePricesInr,
 } from '@/lib/billing/plans';
 
 interface PricingPlansSectionProps {
   isAuthenticated: boolean;
+  cyclePrices: CyclePricesInr;
 }
 
 export function PricingPlansSection({
   isAuthenticated,
+  cyclePrices,
 }: PricingPlansSectionProps) {
   const [selectedCycle, setSelectedCycle] = useState<BillingCycleId>(
     DEFAULT_BILLING_CYCLE,
   );
   const cycleSpec = BILLING_CYCLES[selectedCycle];
-  const growthPricing = getPlanCyclePricing('growth', selectedCycle);
-  const businessPricing = getPlanCyclePricing('business', selectedCycle);
+  const proPricing = getPlanCyclePricing(
+    PRIMARY_PAID_PLAN_ID,
+    selectedCycle,
+    cyclePrices,
+  );
 
   const cards = [
     {
@@ -42,47 +50,24 @@ export function PricingPlansSection({
         '1 Official WhatsApp Business Number',
         'Shared Team Inbox & Contact Profiles',
         'Sales Pipelines (Kanban) & Tags',
-        'Meta Template Sync & Bulk Broadcasts',
+        'Meta Template Sync & Manual Replies',
         'AES-256-GCM Encrypted Token Storage',
       ],
     },
     {
-      id: 'growth' as const,
-      name: BILLING_PLANS.growth.name,
-      price: `₹${growthPricing.baseInr.toLocaleString('en-IN')}`,
+      id: PRIMARY_PAID_PLAN_ID,
+      name: BILLING_PLANS[PRIMARY_PAID_PLAN_ID].name,
+      price: `₹${proPricing.baseInr.toLocaleString('en-IN')}`,
       period: cycleSpec.periodLabel,
-      monthlyHint: `~₹${growthPricing.effectiveMonthlyInr.toLocaleString('en-IN')}/mo · ${cycleSpec.days} days`,
-      badge: cycleSpec.badge ? `${cycleSpec.badge} · Most Popular` : 'Most Popular',
-      description: BILLING_PLANS.growth.description,
+      monthlyHint: `~₹${proPricing.effectiveMonthlyInr.toLocaleString('en-IN')}/mo · ${cycleSpec.days} days`,
+      badge: proPricing.dynamicBadge
+        ? `${proPricing.dynamicBadge} · All-in-One`
+        : 'All Features Included',
+      description: BILLING_PLANS[PRIMARY_PAID_PLAN_ID].description,
       highlighted: true,
       ctaLabel: 'Start Free Now',
       ctaHref: '/signup',
-      features: [
-        'Everything in Starter Workspace',
-        'Visual No-Code Chatbot & Flow Builder',
-        'Keyword Triggers, Wait Steps & Cron Flows',
-        'Multi-Agent Team Roles (Owner/Admin/Agent/Viewer)',
-        'AI Reply Assistant + Knowledge Base (BYOK)',
-      ],
-    },
-    {
-      id: 'business' as const,
-      name: BILLING_PLANS.business.name,
-      price: `₹${businessPricing.baseInr.toLocaleString('en-IN')}`,
-      period: cycleSpec.periodLabel,
-      monthlyHint: `~₹${businessPricing.effectiveMonthlyInr.toLocaleString('en-IN')}/mo · ${cycleSpec.days} days`,
-      badge: cycleSpec.badge ?? BILLING_PLANS.business.badge,
-      description: BILLING_PLANS.business.description,
-      highlighted: false,
-      ctaLabel: 'Start Business Plan',
-      ctaHref: '/signup',
-      features: [
-        'Everything in Growth & Automation',
-        'Public REST API (/api/v1) & Scoped Keys',
-        'HMAC-Signed Outbound Webhooks',
-        'Inbound Media Mirroring & Audit Logs',
-        'Priority Onboarding & Setup Assistance',
-      ],
+      features: BILLING_PLANS[PRIMARY_PAID_PLAN_ID].features,
     },
   ];
 
@@ -94,6 +79,7 @@ export function PricingPlansSection({
           <div className="inline-flex flex-wrap justify-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 p-1.5">
             {BILLING_CYCLE_LIST.map((cycleId) => {
               const spec = BILLING_CYCLES[cycleId];
+              const badge = computeCycleSavingsBadge(cycleId, cyclePrices);
               const isSelected = selectedCycle === cycleId;
               return (
                 <button
@@ -107,7 +93,7 @@ export function PricingPlansSection({
                   }`}
                 >
                   <span>{spec.label}</span>
-                  {spec.badge && (
+                  {badge && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         isSelected
@@ -115,7 +101,7 @@ export function PricingPlansSection({
                           : 'bg-emerald-100 text-emerald-700'
                       }`}
                     >
-                      {spec.badge}
+                      {badge}
                     </span>
                   )}
                 </button>
@@ -129,7 +115,7 @@ export function PricingPlansSection({
           </div>
         </div>
 
-        <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
+        <div className="mx-auto grid max-w-5xl gap-5 sm:gap-6 lg:grid-cols-2">
           {cards.map((plan) => (
             <div
               key={plan.id}
