@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server';
 import { toErrorResponse } from '@/lib/auth/account';
 import { requireSuperAdmin } from '@/lib/auth/super-admin';
 import {
-  BILLING_PLANS,
+  DEFAULT_CYCLE_PRICES_INR,
   resolveEffectiveSubscription,
-  type BillingPlanId,
   type BillingSubscriptionRow,
 } from '@/lib/billing/plans';
-import { billingAdminClient } from '@/lib/billing/server';
+import {
+  billingAdminClient,
+  getConfiguredCyclePricesInr,
+} from '@/lib/billing/server';
 
 export async function GET() {
   try {
@@ -47,10 +49,13 @@ export async function GET() {
       admin.from('whatsapp_calls').select('account_id'),
       admin
         .from('platform_settings')
-        .select('auto_free_trial_enabled, default_trial_days')
+        .select('*')
         .eq('id', 1)
         .maybeSingle(),
     ]);
+
+    const configuredPrices = await getConfiguredCyclePricesInr();
+    const monthlyPaiseEstimate = Math.round((configuredPrices['3m'] * 100) / 3);
 
     if (accErr || profErr || subErr || payErr) {
       const firstErr = accErr || profErr || subErr || payErr;
@@ -178,8 +183,7 @@ export async function GET() {
         (effective.planId === 'growth' || effective.planId === 'business')
       ) {
         activePaid++;
-        estimatedMrrPaise +=
-          BILLING_PLANS[effective.planId as BillingPlanId].amountPaise;
+        estimatedMrrPaise += monthlyPaiseEstimate;
       } else if (!effective.isSuperAdmin && effective.status === 'trialing' && effective.isActive) {
         activeTrials++;
       } else if (
@@ -262,6 +266,17 @@ export async function GET() {
       platformSettings: {
         autoFreeTrialEnabled: platformRow?.auto_free_trial_enabled ?? true,
         defaultTrialDays: platformRow?.default_trial_days ?? 7,
+        planPricesInr: {
+          '3m':
+            (platformRow as { plan_price_3m_inr?: number } | null)
+              ?.plan_price_3m_inr ?? DEFAULT_CYCLE_PRICES_INR['3m'],
+          '6m':
+            (platformRow as { plan_price_6m_inr?: number } | null)
+              ?.plan_price_6m_inr ?? DEFAULT_CYCLE_PRICES_INR['6m'],
+          '12m':
+            (platformRow as { plan_price_12m_inr?: number } | null)
+              ?.plan_price_12m_inr ?? DEFAULT_CYCLE_PRICES_INR['12m'],
+        },
       },
     });
   } catch (err) {

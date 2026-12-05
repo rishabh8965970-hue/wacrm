@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 import { PricingPlansSection } from "@/components/pricing-plans-section";
 import { PublicShell } from "@/components/public-shell";
+import { getConfiguredCyclePricesInr } from "@/lib/billing/server";
 import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Pricing & Meta Cloud API Charges",
@@ -109,6 +112,8 @@ export default async function PricingPage() {
     isAuthenticated = false;
   }
 
+  const cyclePrices = await getConfiguredCyclePricesInr();
+
   return (
     <PublicShell isAuthenticated={isAuthenticated}>
       {/* Dark Navy Header Band */}
@@ -131,7 +136,10 @@ export default async function PricingPage() {
       </section>
 
       {/* Platform Plans (12m / 6m / 3m) */}
-      <PricingPlansSection isAuthenticated={isAuthenticated} />
+      <PricingPlansSection
+        isAuthenticated={isAuthenticated}
+        cyclePrices={cyclePrices}
+      />
 
       {/* Meta WhatsApp Business Cloud API Charges Table */}
       <section className="border-t border-slate-200 bg-slate-50 py-14 text-slate-900">

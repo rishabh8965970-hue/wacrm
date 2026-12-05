@@ -14,8 +14,17 @@ export interface BillingCycleSpec {
   discountPercent: number;
 }
 
+export type CyclePricesInr = Record<BillingCycleId, number>;
+
 export const BILLING_CYCLE_LIST: readonly BillingCycleId[] = ['12m', '6m', '3m'];
 export const DEFAULT_BILLING_CYCLE: BillingCycleId = '12m';
+export const PRIMARY_PAID_PLAN_ID: PaidPlanId = 'growth';
+
+export const DEFAULT_CYCLE_PRICES_INR: CyclePricesInr = {
+  '3m': 2999,
+  '6m': 5399,
+  '12m': 9599,
+};
 
 export const BILLING_CYCLES: Record<BillingCycleId, BillingCycleSpec> = {
   '12m': {
@@ -50,32 +59,47 @@ export const BILLING_CYCLES: Record<BillingCycleId, BillingCycleSpec> = {
   },
 };
 
-export const PLAN_CYCLE_PRICES_INR: Record<PaidPlanId, Record<BillingCycleId, number>> = {
-  growth: {
-    '3m': 2999,
-    '6m': 5399,
-    '12m': 9599,
-  },
-  business: {
-    '3m': 7499,
-    '6m': 13499,
-    '12m': 23999,
-  },
+export const PLAN_CYCLE_PRICES_INR: Record<PaidPlanId, CyclePricesInr> = {
+  growth: { ...DEFAULT_CYCLE_PRICES_INR },
+  business: { ...DEFAULT_CYCLE_PRICES_INR },
 };
 
 export function isBillingCycleId(value: unknown): value is BillingCycleId {
   return value === '3m' || value === '6m' || value === '12m';
 }
 
-export function getPlanCyclePricing(planId: PaidPlanId, cycleId: BillingCycleId) {
+export function computeCycleSavingsBadge(
+  cycleId: BillingCycleId,
+  prices: Partial<CyclePricesInr> | undefined,
+): string | null {
+  const cycle = BILLING_CYCLES[cycleId];
+  if (cycle.months <= 3) return null;
+  const base3m = prices?.['3m'] ?? DEFAULT_CYCLE_PRICES_INR['3m'];
+  const currentPrice = prices?.[cycleId] ?? DEFAULT_CYCLE_PRICES_INR[cycleId];
+  if (base3m <= 0 || currentPrice <= 0) return null;
+  const fullAt3mRate = (base3m / 3) * cycle.months;
+  const pct = Math.round(((fullAt3mRate - currentPrice) / fullAt3mRate) * 100);
+  return pct >= 3 ? `Save ${pct}%` : null;
+}
+
+export function getPlanCyclePricing(
+  planId: PaidPlanId,
+  cycleId: BillingCycleId,
+  overridePrices?: Partial<CyclePricesInr>,
+) {
   const plan = BILLING_PLANS[planId];
   const cycle = BILLING_CYCLES[cycleId];
-  const baseInr = PLAN_CYCLE_PRICES_INR[planId][cycleId];
+  const rawPrice = overridePrices?.[cycleId] ?? PLAN_CYCLE_PRICES_INR[planId][cycleId];
+  const baseInr = Math.max(1, Math.round(rawPrice));
   const basePaise = baseInr * 100;
   const effectiveMonthlyInr = Math.round(baseInr / cycle.months);
+  const dynamicBadge = overridePrices
+    ? computeCycleSavingsBadge(cycleId, overridePrices)
+    : cycle.badge;
   return {
     plan,
     cycle,
+    dynamicBadge,
     baseInr,
     basePaise,
     effectiveMonthlyInr,
@@ -136,35 +160,40 @@ export const BILLING_PLANS: Record<BillingPlanId, BillingPlanSpec> = {
   },
   growth: {
     id: 'growth',
-    name: 'Growth & Automation',
-    priceInr: 999,
-    amountPaise: 99900,
-    badge: 'Most Popular',
-    description: 'Bulk broadcasts, visual chatbots, wait automations, and AI replies.',
+    name: 'ChatStack Pro (All-in-One)',
+    priceInr: 2999,
+    amountPaise: 299900,
+    badge: 'All Features Included',
+    description:
+      'Complete WhatsApp Business CRM suite: automation flows, bulk broadcasts, AI replies, REST API, webhooks & unlimited team.',
     features: [
       'Everything in Starter Workspace',
-      'Unlimited Bulk Template Broadcasts',
-      'Visual Flow Builder & Wait Automations',
+      'Unlimited Bulk Template Broadcasts & Campaigns',
+      'Visual No-Code Chatbot, Wait Steps & Flow Builder',
       'AI Reply Assistant & Knowledge Base (BYOK)',
-      'Up to 5 team members',
+      'Public REST API (/api/v1), Scoped Keys & Webhooks',
+      'Unlimited Team Members, Roles & Audit Logs',
     ],
     allowsBroadcasts: true,
     allowsAutomations: true,
-    allowsApi: false,
-    maxMembers: 5,
+    allowsApi: true,
+    maxMembers: 1000,
   },
   business: {
     id: 'business',
-    name: 'Business & API',
-    priceInr: 2499,
-    amountPaise: 249900,
-    badge: 'API & Multi-Team',
-    description: 'Full REST API, webhooks, and unlimited team members for scaling teams.',
+    name: 'ChatStack Pro (All-in-One)',
+    priceInr: 2999,
+    amountPaise: 299900,
+    badge: 'All Features Included',
+    description:
+      'Complete WhatsApp Business CRM suite: automation flows, bulk broadcasts, AI replies, REST API, webhooks & unlimited team.',
     features: [
-      'Everything in Growth & Automation',
-      'Public REST API (/api/v1) & Scoped Keys',
-      'HMAC-Signed Outbound Webhooks',
-      'Unlimited team members',
+      'Everything in Starter Workspace',
+      'Unlimited Bulk Template Broadcasts & Campaigns',
+      'Visual No-Code Chatbot, Wait Steps & Flow Builder',
+      'AI Reply Assistant & Knowledge Base (BYOK)',
+      'Public REST API (/api/v1), Scoped Keys & Webhooks',
+      'Unlimited Team Members, Roles & Audit Logs',
     ],
     allowsBroadcasts: true,
     allowsAutomations: true,
@@ -297,4 +326,4 @@ export function resolveEffectiveSubscription(
     allowsAutomations: effectivePlan.allowsAutomations,
     allowsApi: effectivePlan.allowsApi,
   };
-  }
+}

@@ -2,9 +2,11 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   BILLING_PLANS,
+  DEFAULT_CYCLE_PRICES_INR,
   resolveEffectiveSubscription,
   type BillingPlanId,
   type BillingSubscriptionRow,
+  type CyclePricesInr,
   type EffectiveSubscription,
 } from './plans';
 
@@ -254,6 +256,48 @@ export function formatOrderReceipt(accountId: string): string {
   const cleanId = accountId.replace(/-/g, '').slice(0, 12);
   const ts = Math.floor(Date.now() / 1000).toString(36);
   return `cs_${cleanId}_${ts}`.slice(0, 40);
+}
+
+/**
+ * Fetch Super Admin configurable INR prices for 3m, 6m, and 12m cycles.
+ * Safely falls back to DEFAULT_CYCLE_PRICES_INR if columns or row are absent.
+ */
+export async function getConfiguredCyclePricesInr(): Promise<CyclePricesInr> {
+  try {
+    const admin = billingAdminClient();
+    const { data, error } = await admin
+      .from('platform_settings')
+      .select('plan_price_3m_inr, plan_price_6m_inr, plan_price_12m_inr')
+      .eq('id', 1)
+      .maybeSingle();
+
+    if (error || !data) {
+      return { ...DEFAULT_CYCLE_PRICES_INR };
+    }
+
+    const row = data as {
+      plan_price_3m_inr?: number | null;
+      plan_price_6m_inr?: number | null;
+      plan_price_12m_inr?: number | null;
+    };
+
+    const p3 =
+      typeof row.plan_price_3m_inr === 'number' && row.plan_price_3m_inr >= 1
+        ? Math.round(row.plan_price_3m_inr)
+        : DEFAULT_CYCLE_PRICES_INR['3m'];
+    const p6 =
+      typeof row.plan_price_6m_inr === 'number' && row.plan_price_6m_inr >= 1
+        ? Math.round(row.plan_price_6m_inr)
+        : DEFAULT_CYCLE_PRICES_INR['6m'];
+    const p12 =
+      typeof row.plan_price_12m_inr === 'number' && row.plan_price_12m_inr >= 1
+        ? Math.round(row.plan_price_12m_inr)
+        : DEFAULT_CYCLE_PRICES_INR['12m'];
+
+    return { '3m': p3, '6m': p6, '12m': p12 };
+  } catch {
+    return { ...DEFAULT_CYCLE_PRICES_INR };
+  }
 }
 
 /**

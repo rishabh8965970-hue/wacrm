@@ -64,10 +64,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type {
-  BillingPlanId,
-  BillingStatus,
-  EffectiveSubscription,
+import {
+  DEFAULT_CYCLE_PRICES_INR,
+  type BillingPlanId,
+  type BillingStatus,
+  type CyclePricesInr,
+  type EffectiveSubscription,
 } from '@/lib/billing/plans';
 import { cn } from '@/lib/utils';
 
@@ -144,6 +146,18 @@ export default function SuperAdminPage() {
   const [defaultTrialDays, setDefaultTrialDays] = useState('7');
   const [savingGlobalSettings, setSavingGlobalSettings] = useState(false);
 
+  // Dynamic Plan Pricing Controls (All-in-One Pro Plan)
+  const [price3mDraft, setPrice3mDraft] = useState(
+    String(DEFAULT_CYCLE_PRICES_INR['3m']),
+  );
+  const [price6mDraft, setPrice6mDraft] = useState(
+    String(DEFAULT_CYCLE_PRICES_INR['6m']),
+  );
+  const [price12mDraft, setPrice12mDraft] = useState(
+    String(DEFAULT_CYCLE_PRICES_INR['12m']),
+  );
+  const [savingPrices, setSavingPrices] = useState(false);
+
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<TenantFilter>('all');
 
@@ -175,6 +189,7 @@ export default function SuperAdminPage() {
         platformSettings?: {
           autoFreeTrialEnabled: boolean;
           defaultTrialDays: number;
+          planPricesInr?: CyclePricesInr;
         };
         error?: string;
       };
@@ -187,6 +202,11 @@ export default function SuperAdminPage() {
       if (data.platformSettings) {
         setAutoFreeTrial(Boolean(data.platformSettings.autoFreeTrialEnabled));
         setDefaultTrialDays(String(data.platformSettings.defaultTrialDays ?? 7));
+        if (data.platformSettings.planPricesInr) {
+          setPrice3mDraft(String(data.platformSettings.planPricesInr['3m']));
+          setPrice6mDraft(String(data.platformSettings.planPricesInr['6m']));
+          setPrice12mDraft(String(data.platformSettings.planPricesInr['12m']));
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load data');
@@ -242,6 +262,60 @@ export default function SuperAdminPage() {
       toast.error(err instanceof Error ? err.message : 'Save failed');
     } finally {
       setSavingGlobalSettings(false);
+    }
+  };
+
+  const handleSavePlanPrices = async (override?: CyclePricesInr) => {
+    const p3 = override
+      ? override['3m']
+      : Math.round(Number(price3mDraft));
+    const p6 = override
+      ? override['6m']
+      : Math.round(Number(price6mDraft));
+    const p12 = override
+      ? override['12m']
+      : Math.round(Number(price12mDraft));
+
+    if (
+      !Number.isFinite(p3) ||
+      !Number.isFinite(p6) ||
+      !Number.isFinite(p12) ||
+      p3 < 1 ||
+      p6 < 1 ||
+      p12 < 1
+    ) {
+      toast.error('Please enter valid INR amounts (₹1 or above) for all cycles.');
+      return;
+    }
+
+    setSavingPrices(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planPricesInr: { '3m': p3, '6m': p6, '12m': p12 },
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        planPricesInr?: CyclePricesInr;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not update plan prices');
+      }
+      const next = data.planPricesInr ?? { '3m': p3, '6m': p6, '12m': p12 };
+      setPrice3mDraft(String(next['3m']));
+      setPrice6mDraft(String(next['6m']));
+      setPrice12mDraft(String(next['12m']));
+      toast.success(
+        `Plan prices saved! (3m: ₹${next['3m'].toLocaleString('en-IN')} · 6m: ₹${next['6m'].toLocaleString('en-IN')} · 12m: ₹${next['12m'].toLocaleString('en-IN')})`,
+      );
+      await loadOverview(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save plan prices');
+    } finally {
+      setSavingPrices(false);
     }
   };
 
@@ -564,6 +638,111 @@ export default function SuperAdminPage() {
                 void handleSaveGlobalTrialSetting(checked, defaultTrialDays)
               }
             />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Dynamic Plan Pricing Control (12m / 6m / 3m) */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <IndianRupee className="h-4 w-4 text-primary" />
+                Plan Pricing Controls (ChatStack Pro — All-in-One)
+              </CardTitle>
+              <CardDescription>
+                Increase or decrease subscription prices here — updates{' '}
+                <code>/pricing</code>, <code>/billing</code>, coupons, and Razorpay
+                checkout immediately.
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={savingPrices}
+                onClick={() => void handleSavePlanPrices({ ...DEFAULT_CYCLE_PRICES_INR })}
+              >
+                Reset Defaults
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={savingPrices}
+                onClick={() => void handleSavePlanPrices()}
+              >
+                {savingPrices && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+                Save Plan Prices
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-3">
+              <Label htmlFor="admin-price-12m" className="text-xs font-semibold">
+                12 Months (365 Days) — ₹ INR
+              </Label>
+              <Input
+                id="admin-price-12m"
+                type="number"
+                min={1}
+                max={1000000}
+                value={price12mDraft}
+                onChange={(e) => setPrice12mDraft(e.target.value)}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                ~₹
+                {Math.round(
+                  (Number(price12mDraft) || 0) / 12,
+                ).toLocaleString('en-IN')}
+                /mo effective
+              </p>
+            </div>
+
+            <div className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-3">
+              <Label htmlFor="admin-price-6m" className="text-xs font-semibold">
+                6 Months (180 Days) — ₹ INR
+              </Label>
+              <Input
+                id="admin-price-6m"
+                type="number"
+                min={1}
+                max={1000000}
+                value={price6mDraft}
+                onChange={(e) => setPrice6mDraft(e.target.value)}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                ~₹
+                {Math.round(
+                  (Number(price6mDraft) || 0) / 6,
+                ).toLocaleString('en-IN')}
+                /mo effective
+              </p>
+            </div>
+
+            <div className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-3">
+              <Label htmlFor="admin-price-3m" className="text-xs font-semibold">
+                3 Months (90 Days) — ₹ INR
+              </Label>
+              <Input
+                id="admin-price-3m"
+                type="number"
+                min={1}
+                max={1000000}
+                value={price3mDraft}
+                onChange={(e) => setPrice3mDraft(e.target.value)}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                ~₹
+                {Math.round(
+                  (Number(price3mDraft) || 0) / 3,
+                ).toLocaleString('en-IN')}
+                /mo effective
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -1068,10 +1247,16 @@ export default function SuperAdminPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="trial">Free Trial (All Growth Features)</SelectItem>
-                  <SelectItem value="starter">Starter Workspace (No Paid Features)</SelectItem>
-                  <SelectItem value="growth">Growth &amp; Automation (₹2,999 / 3m · ₹9,599 / 12m)</SelectItem>
-                  <SelectItem value="business">Business &amp; API (₹7,499 / 3m · ₹23,999 / 12m)</SelectItem>
+                  <SelectItem value="trial">Free Trial (All-in-One Pro Features)</SelectItem>
+                  <SelectItem value="starter">Starter Workspace (Free · No Paid Features)</SelectItem>
+                  <SelectItem value="growth">
+                    ChatStack Pro All-in-One (₹{Number(price3mDraft || 2999).toLocaleString('en-IN')} / 3m · ₹{Number(price12mDraft || 9599).toLocaleString('en-IN')} / 12m)
+                  </SelectItem>
+                  {editingTenant?.effective.planId === 'business' && (
+                    <SelectItem value="business">
+                      ChatStack Pro (Legacy Business)
+                    </SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -1251,4 +1436,4 @@ export default function SuperAdminPage() {
       </Dialog>
     </div>
   );
-                                   }
+        }
