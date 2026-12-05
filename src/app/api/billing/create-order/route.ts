@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
   DEFAULT_BILLING_CYCLE,
+  PRIMARY_PAID_PLAN_ID,
   getPlanCyclePricing,
   isBillingCycleId,
   isPaidPlanId,
@@ -12,6 +13,7 @@ import {
   billingAdminClient,
   createRazorpayOrder,
   formatOrderReceipt,
+  getConfiguredCyclePricesInr,
   isRazorpayConfigured,
 } from '@/lib/billing/server';
 
@@ -24,15 +26,10 @@ export async function POST(request: Request) {
       couponCode?: unknown;
     };
 
-    if (!isPaidPlanId(body.planId)) {
-      return NextResponse.json(
-        { error: 'Please select Growth or Business plan.' },
-        { status: 400 },
-      );
-    }
-
+    const planId = isPaidPlanId(body.planId) ? body.planId : PRIMARY_PAID_PLAN_ID;
     const cycle = isBillingCycleId(body.cycle) ? body.cycle : DEFAULT_BILLING_CYCLE;
-    const pricing = getPlanCyclePricing(body.planId, cycle);
+    const cyclePrices = await getConfiguredCyclePricesInr();
+    const pricing = getPlanCyclePricing(planId, cycle, cyclePrices);
 
     let finalPaise = pricing.basePaise;
     let discountPaise = 0;
@@ -42,8 +39,9 @@ export async function POST(request: Request) {
     if (typeof body.couponCode === 'string' && body.couponCode.trim()) {
       const couponRes = await lookupAndValidateCoupon({
         rawCode: body.couponCode,
-        planId: body.planId,
+        planId,
         cycle,
+        overridePrices: cyclePrices,
       });
       if (!couponRes.ok) {
         return NextResponse.json({ error: couponRes.error }, { status: 400 });
