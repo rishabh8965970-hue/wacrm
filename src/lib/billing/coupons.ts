@@ -1,4 +1,4 @@
-import type { BillingCycleId, PaidPlanId } from './plans';
+import type { BillingCycleId, CyclePricesInr, PaidPlanId } from './plans';
 import { getPlanCyclePricing } from './plans';
 import { billingAdminClient } from './server';
 
@@ -44,6 +44,7 @@ export function evaluateCouponForPlan(params: {
   coupon: BillingCouponRow;
   planId: PaidPlanId;
   cycle: BillingCycleId;
+  overridePrices?: Partial<CyclePricesInr>;
   now?: Date;
 }): { ok: true; summary: AppliedCouponSummary } | { ok: false; error: string } {
   const { coupon, planId, cycle } = params;
@@ -92,7 +93,7 @@ export function evaluateCouponForPlan(params: {
     };
   }
 
-  const pricing = getPlanCyclePricing(planId, cycle);
+  const pricing = getPlanCyclePricing(planId, cycle, params.overridePrices);
   const rawDiscountInr =
     coupon.discount_type === 'percent'
       ? Math.round((pricing.baseInr * coupon.discount_value) / 100)
@@ -124,6 +125,7 @@ export async function lookupAndValidateCoupon(params: {
   rawCode: string;
   planId: PaidPlanId;
   cycle: BillingCycleId;
+  overridePrices?: Partial<CyclePricesInr>;
 }): Promise<
   { ok: true; coupon: BillingCouponRow; summary: AppliedCouponSummary } | { ok: false; error: string }
 > {
@@ -151,10 +153,11 @@ export async function lookupAndValidateCoupon(params: {
     coupon,
     planId: params.planId,
     cycle: params.cycle,
+    overridePrices: params.overridePrices,
   });
   if (!evaluated.ok) {
     return evaluated;
   }
 
   return { ok: true, coupon, summary: evaluated.summary };
-    }
+}
