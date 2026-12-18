@@ -47,6 +47,8 @@ export function AiThreadBanner({
   const t = useTranslations("Inbox.aiBanner");
   const { accountId } = useAuth();
   const [autoReplyOn, setAutoReplyOn] = useState<boolean | null>(null);
+  const [serviceAutoOn, setServiceAutoOn] = useState(false);
+  const [selectedServiceLabel, setSelectedServiceLabel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Optimistic local mirror of the pause flag so the banner flips
   // instantly on click; re-seeds whenever the thread (or its server
@@ -58,10 +60,22 @@ export function AiThreadBanner({
     if (!accountId) return;
     let alive = true;
     fetchAiAccountStatus(accountId).then((s) => alive && setAutoReplyOn(s.autoReplyOn));
+    fetch(`/api/services/state/${conversationId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!alive || !data) return;
+        setServiceAutoOn(data.serviceAutomationEnabled === true);
+        const parts = [
+          data.state?.selected_category_name,
+          data.state?.selected_service_name,
+        ].filter(Boolean);
+        setSelectedServiceLabel(parts.length > 0 ? parts.join(" → ") : null);
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [accountId]);
+  }, [accountId, conversationId]);
 
   const toggle = useCallback(
     async (paused: boolean) => {
@@ -100,15 +114,22 @@ export function AiThreadBanner({
     [conversationId, currentUserId, onChange, t],
   );
 
-  // Account has no auto-reply → nothing to show. (Still loading → nothing.)
-  if (!autoReplyOn) return null;
+  // Account has neither generic auto-reply nor Service Automation enabled.
+  if (!autoReplyOn && !serviceAutoOn) return null;
 
   // Paused here (a human took over, or the model handed off).
   if (paused) {
     return (
       <Banner tone="muted">
         <div className="min-w-0 flex-1">
-          <p className="font-medium text-foreground">{t("pausedTitle")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-medium text-foreground">{t("pausedTitle")}</p>
+            {selectedServiceLabel && (
+              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+                Service: {selectedServiceLabel}
+              </span>
+            )}
+          </div>
           {handoffSummary && (
             <p className="truncate text-muted-foreground" title={handoffSummary}>
               {handoffSummary}
@@ -128,11 +149,16 @@ export function AiThreadBanner({
   // Active on this thread.
   return (
     <Banner tone="primary">
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <Sparkles className="h-3.5 w-3.5 flex-shrink-0 text-primary" />
         <span className="truncate font-medium text-foreground">
-          {t("activeText")}
+          {serviceAutoOn ? "Service AI Automation active" : t("activeText")}
         </span>
+        {selectedServiceLabel && (
+          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+            Service: {selectedServiceLabel}
+          </span>
+        )}
       </div>
       <BannerButton onClick={() => toggle(true)} busy={busy} icon={Hand}>
         {t("takeOver")}
