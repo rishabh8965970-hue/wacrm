@@ -89,20 +89,48 @@ interface OpenAiCompatibleResponse {
   }
 }
 
+const DELIVERABILITY_CACHE_TTL_MS = 5 * 60_000
+const deliverabilityCache = new Map<string, { ok: boolean; expiresAt: number }>()
+
+async function checkEndpointDeliverable(endpoint: string): Promise<boolean> {
+  const allowList = allowedPrivateHosts()
+  const allowKey = Array.from(allowList).sort().join(',')
+  const host = normalizeHost(new URL(endpoint).hostname)
+  const cacheKey = `${host}|${allowKey}`
+  const now = Date.now()
+  const cached = deliverabilityCache.get(cacheKey)
+  if (cached && cached.expiresAt > now) {
+    return cached.ok
+  }
+
+  let deliverable = false
+  try {
+    deliverable = await isDeliverableUrl(endpoint, {
+      allowPrivateHosts: allowList,
+    })
+  } catch {
+    deliverable = false
+  }
+
+  // Only cache positive DNS lookups for external hosts so transient errors or
+  // dynamic test allow-list assertions stay accurate.
+  if (deliverable && allowList.size === 0) {
+    if (deliverabilityCache.size > 100) deliverabilityCache.clear()
+    deliverabilityCache.set(cacheKey, {
+      ok: true,
+      expiresAt: now + DELIVERABILITY_CACHE_TTL_MS,
+    })
+  }
+  return deliverable
+}
+
 export async function generateOpenAiCompatible(
   args: ProviderArgs,
 ): Promise<ProviderResult> {
   const { apiKey, model, systemPrompt, messages, timeoutMs, baseUrl } = args
   const endpoint = normalizeOpenAiCompatibleBaseUrl(baseUrl ?? '')
 
-  let deliverable = false
-  try {
-    deliverable = await isDeliverableUrl(endpoint, {
-      allowPrivateHosts: allowedPrivateHosts(),
-    })
-  } catch {
-    deliverable = false
-  }
+  const deliverable = await checkEndpointDeliverable(endpoint)
 
   if (!deliverable) {
     throw new AiError(t('ai.compatBlockedUrl', { envVar: PRIVATE_HOST_ALLOWLIST_ENV }), {
@@ -110,6 +138,10 @@ export async function generateOpenAiCompatible(
       status: 400,
     })
   }
+
+  const isGeminiOpenAiEndpoint = endpoint.includes(
+    'generativelanguage.googleapis.com',
+  )
 
   let res: Response
   try {
@@ -124,6 +156,7 @@ export async function generateOpenAiCompatible(
         model,
         messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
         max_tokens: MAX_OUTPUT_TOKENS,
+        ...(isGeminiOpenAiEndpoint ? { reasoning_effort: 'minimal' } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })
