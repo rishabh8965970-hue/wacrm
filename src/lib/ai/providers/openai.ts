@@ -45,6 +45,7 @@ export async function generateOpenAi(args: ProviderArgs): Promise<ProviderResult
           ...mergeConsecutive(messages),
         ],
         max_completion_tokens: MAX_OUTPUT_TOKENS,
+        ...(/^(gpt-5|o[134])/i.test(model) ? { reasoning_effort: 'minimal' } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })
