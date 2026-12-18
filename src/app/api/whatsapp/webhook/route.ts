@@ -22,6 +22,7 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { dispatchInboundToServiceAutomation } from '@/lib/services/engine'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import {
   applyBroadcastRecipientStatus,
@@ -1059,12 +1060,32 @@ async function processMessage(
     ),
   )
 
+  // Structured AI Service Automation System (Digital Service Center).
+  // Runs only when no Flow/waiting Automation consumed the message, and
+  // suppresses generic AI auto-reply when handled so customers never get
+  // two replies. Never throws; early-exits immediately if disabled.
+  let serviceHandled = false
+  if (!contentConsumed && (interactiveReplyId || inboundText.trim())) {
+    const serviceResult = await dispatchInboundToServiceAutomation({
+      accountId,
+      userId: configOwnerUserId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      message: {
+        text: inboundText,
+        interactiveReplyId,
+        metaMessageId: message.id,
+      },
+    })
+    serviceHandled = serviceResult.handled
+  }
+
   // AI auto-reply. Runs only for plain-text inbound the deterministic
   // flow runner did NOT consume (flows win over the LLM), and only when
   // the account has enabled it. Awaited inside `after()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+  if (!contentConsumed && !serviceHandled && !interactiveReplyId && inboundText.trim()) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,
