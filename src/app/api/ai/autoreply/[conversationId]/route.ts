@@ -99,6 +99,29 @@ export async function POST(request: Request, { params }: Params) {
       )
     }
 
+    // Keep Service Automation state synchronized with Take Over / Resume AI.
+    try {
+      await supabase
+        .from('service_conversation_states')
+        .update({
+          step: paused ? 'operator_handover' : 'main_menu',
+          ...(paused ? { handover_requested_at: new Date().toISOString() } : {}),
+          last_interaction_at: new Date().toISOString(),
+        })
+        .eq('conversation_id', conversationId)
+        .eq('account_id', accountId)
+
+      await supabase.from('service_audit_logs').insert({
+        account_id: accountId,
+        conversation_id: conversationId,
+        actor_user_id: userId,
+        event_type: paused ? 'operator_takeover' : 'ai_resumed',
+        details: { assign_to_me: assignToMe },
+      })
+    } catch {
+      // Non-fatal if migration 072 hasn't been applied yet
+    }
+
     return NextResponse.json({ success: true, paused })
   } catch (err) {
     return toErrorResponse(err)
