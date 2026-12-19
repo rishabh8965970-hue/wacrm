@@ -301,12 +301,16 @@ export async function POST(request: Request) {
   // (see issue #301). `after()` hands the callback to the runtime, which
   // keeps the function alive until it resolves (within the route's
   // maxDuration).
+  // Await inbound processing directly before returning 200 so non-Vercel Node
+  // hosts (like Hostinger lsnode) do not suspend background work once the
+  // response closes. processMessage() deduplicates retries via message_id.
+  try {
+    await processWebhook(body)
+  } catch (error) {
+    console.error('Error processing webhook:', error)
+  }
+
   after(async () => {
-    try {
-      await processWebhook(body)
-    } catch (error) {
-      console.error('Error processing webhook:', error)
-    }
     try {
       await maybeRunPeriodicFollowupSweep()
     } catch (error) {
