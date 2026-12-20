@@ -50,6 +50,7 @@ import {
   SlidersHorizontal,
   Filter,
   Calendar,
+  Download,
   Radio,
   X,
 } from 'lucide-react';
@@ -60,6 +61,10 @@ import {
   localDateBoundsToIso,
   type ContactDatePreset,
 } from '@/lib/contacts/date-range';
+import {
+  buildContactsCsv,
+  buildContactsExportFilename,
+} from '@/lib/contacts/export-csv';
 import type { AudienceConfig } from '@/lib/broadcast-audience';
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
@@ -70,6 +75,8 @@ import { GatedButton } from '@/components/ui/gated-button';
 import { useTranslations } from 'next-intl';
 
 const PAGE_SIZE = 25;
+const EXPORT_PAGE_SIZE = 500;
+const MAX_EXPORT_ROWS = 25000;
 
 interface ContactWithTags extends Contact {
   tags?: Tag[];
@@ -94,6 +101,7 @@ export default function ContactsPage() {
   const [customFrom, setCustomFrom] = useState(() => formatLocalDateInput(new Date()));
   const [customTo, setCustomTo] = useState(() => formatLocalDateInput(new Date()));
   const [onlyMetaAds, setOnlyMetaAds] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -153,48 +161,42 @@ export default function ContactsPage() {
     };
   }, [datePreset, customFrom, customTo]);
 
-  const fetchContacts = useCallback(async () => {
-    const seq = ++fetchSeq.current;
-    setLoading(true);
-    // The visible rows are about to change — drop any selection that
-    // referred to the old page/search results so the bulk bar can't
-    // act on rows the user can no longer see.
-    setSelected(new Set());
+  const queryContactsBatch = useCallback(
+    async (
+      from: number,
+      to: number,
+      withCount: boolean,
+    ): Promise<{ contactRows: Contact[]; count: number } | null> => {
+      const term = search.trim();
+      const limit = to - from + 1;
 
-    const from = page * PAGE_SIZE;
-    const to = from + PAGE_SIZE - 1;
-    const term = search.trim();
-
-    let contactRows: Contact[];
-    let count: number;
-
-    if (selectedTagIds.length > 0) {
-      // Tag filter active — resolve it server-side (join + distinct +
-      // windowed total count + pagination) so a tag covering many
-      // contacts can't silently truncate the result or overflow an IN
-      // clause. See migration 025 & 062.
-      const { data, error } = await supabase.rpc('filter_contacts_by_tags', {
-        p_tag_ids: selectedTagIds,
-        p_search: term || null,
-        p_limit: PAGE_SIZE,
-        p_offset: from,
-        p_from: activeDateRange?.fromIso ?? null,
-        p_to: activeDateRange?.toIso ?? null,
-        p_lead_source: onlyMetaAds ? 'meta_ad' : null,
-      });
-      if (seq !== fetchSeq.current) return; // superseded by a newer fetch
-      if (error) {
-        toast.error(t('toastFailedLoad'));
-        setLoading(false);
-        return;
+      if (selectedTagIds.length > 0) {
+        // Tag filter active — resolve it server-side (join + distinct +
+        // windowed total count + pagination) so a tag covering many
+        // contacts can't silently truncate the result or overflow an IN
+        // clause. See migration 025 & 062.
+        const { data, error } = await supabase.rpc('filter_contacts_by_tags', {
+          p_tag_ids: selectedTagIds,
+          p_search: term || null,
+          p_limit: limit,
+          p_offset: from,
+          p_from: activeDateRange?.fromIso ?? null,
+          p_to: activeDateRange?.toIso ?? null,
+          p_lead_source: onlyMetaAds ? 'meta_ad' : null,
+        });
+        if (error) return null;
+        const rows = (data ?? []) as { contact: Contact; total_count: number }[];
+        return {
+          contactRows: rows.map((r) => r.contact),
+          count: rows.length > 0 ? Number(rows[0].total_count) : 0,
+        };
       }
-      const rows = (data ?? []) as { contact: Contact; total_count: number }[];
-      contactRows = rows.map((r) => r.contact);
-      count = rows.length > 0 ? Number(rows[0].total_count) : 0;
-    } else {
-      let query = supabase
-        .from('contacts')
-        .select('*', { count: 'exact' })
+
+      let query = (
+        withCount
+          ? supabase.from('contacts').select('*', { count: 'exact' })
+          : supabase.from('contacts').select('*')
+      )
         .order('created_at', { ascending: false })
         .range(from, to);
 
@@ -212,16 +214,61 @@ export default function ContactsPage() {
       }
 
       const { data, count: exactCount, error } = await query;
-      if (seq !== fetchSeq.current) return; // superseded by a newer fetch
-      if (error) {
-        toast.error(t('toastFailedLoad'));
-        setLoading(false);
-        return;
+      if (error) return null;
+      return {
+        contactRows: (data ?? []) as Contact[],
+        count: exactCount ?? 0,
+      };
+    },
+    [supabase, search, selectedTagIds, activeDateRange, onlyMetaAds],
+  );
+
+  const fetchContactTagsMap = useCallback(
+    async (contactIds: string[]): Promise<Record<string, Tag[]>> => {
+      const result: Record<string, Tag[]> = {};
+      if (contactIds.length === 0) return result;
+
+      const chunkSize = 200;
+      for (let i = 0; i < contactIds.length; i += chunkSize) {
+        const chunk = contactIds.slice(i, i + chunkSize);
+        const { data: contactTags } = await supabase
+          .from('contact_tags')
+          .select('contact_id, tag_id')
+          .in('contact_id', chunk);
+
+        contactTags?.forEach((ct) => {
+          const tag = tagsMap[ct.tag_id];
+          if (!tag) return;
+          if (!result[ct.contact_id]) result[ct.contact_id] = [];
+          result[ct.contact_id].push(tag);
+        });
       }
-      contactRows = data ?? [];
-      count = exactCount ?? 0;
+
+      return result;
+    },
+    [supabase, tagsMap],
+  );
+
+  const fetchContacts = useCallback(async () => {
+    const seq = ++fetchSeq.current;
+    setLoading(true);
+    // The visible rows are about to change — drop any selection that
+    // referred to the old page/search results so the bulk bar can't
+    // act on rows the user can no longer see.
+    setSelected(new Set());
+
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const batch = await queryContactsBatch(from, to, true);
+    if (seq !== fetchSeq.current) return; // superseded by a newer fetch
+
+    if (!batch) {
+      toast.error(t('toastFailedLoad'));
+      setLoading(false);
+      return;
     }
 
+    const { contactRows, count } = batch;
     setTotalCount(count);
 
     if (contactRows.length === 0) {
@@ -232,28 +279,17 @@ export default function ContactsPage() {
 
     // Fetch tags for these contacts
     const contactIds = contactRows.map((c) => c.id);
-    const { data: contactTags } = await supabase
-      .from('contact_tags')
-      .select('contact_id, tag_id')
-      .in('contact_id', contactIds);
+    const resolvedTags = await fetchContactTagsMap(contactIds);
     if (seq !== fetchSeq.current) return; // superseded by a newer fetch
-
-    const tagsByContact: Record<string, string[]> = {};
-    contactTags?.forEach((ct) => {
-      if (!tagsByContact[ct.contact_id]) tagsByContact[ct.contact_id] = [];
-      tagsByContact[ct.contact_id].push(ct.tag_id);
-    });
 
     const enriched: ContactWithTags[] = contactRows.map((c) => ({
       ...c,
-      tags: (tagsByContact[c.id] ?? [])
-        .map((tid) => tagsMap[tid])
-        .filter(Boolean),
+      tags: resolvedTags[c.id] ?? [],
     }));
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, activeDateRange, onlyMetaAds, tagsMap, t]);
+  }, [page, queryContactsBatch, fetchContactTagsMap, t]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -471,6 +507,60 @@ export default function ContactsPage() {
     startBroadcastWithAudience({ type: 'selected', contactIds: ids });
   }
 
+  async function handleExportExcel() {
+    if (exporting || totalCount === 0) return;
+    setExporting(true);
+    try {
+      const allContacts: Contact[] = [];
+      let offset = 0;
+
+      while (allContacts.length < MAX_EXPORT_ROWS) {
+        const batch = await queryContactsBatch(
+          offset,
+          offset + EXPORT_PAGE_SIZE - 1,
+          false,
+        );
+        if (!batch) {
+          toast.error(t('toastFailedLoad'));
+          return;
+        }
+        if (batch.contactRows.length === 0) break;
+        allContacts.push(...batch.contactRows);
+        if (batch.contactRows.length < EXPORT_PAGE_SIZE) break;
+        offset += EXPORT_PAGE_SIZE;
+      }
+
+      const capped = allContacts.slice(0, MAX_EXPORT_ROWS);
+      if (capped.length === 0) {
+        toast.info('No contacts match the current filters.');
+        return;
+      }
+
+      const tagsByContact = await fetchContactTagsMap(capped.map((c) => c.id));
+      const csv = buildContactsCsv(capped, tagsByContact);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = buildContactsExportFilename({
+        onlyMetaAds,
+        datePreset,
+      });
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      toast.success(
+        `Exported ${capped.length} ${onlyMetaAds ? 'Meta Ads lead' : 'contact'}${capped.length === 1 ? '' : 's'} to CSV.`,
+      );
+    } catch {
+      toast.error('Failed to export contacts CSV.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -605,6 +695,23 @@ export default function ContactsPage() {
             Meta Ads Only
           </Button>
 
+          <Button
+            type="button"
+            variant="outline"
+            disabled={exporting || totalCount === 0}
+            onClick={() => void handleExportExcel()}
+            className="shrink-0"
+          >
+            {exporting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Download className="size-4" />
+            )}
+            {onlyMetaAds
+              ? `Download Ads Excel (${totalCount})`
+              : `Download Excel (${totalCount})`}
+          </Button>
+
           {hasActiveFilters && totalCount > 0 && canEdit && (
             <Button
               type="button"
@@ -628,6 +735,9 @@ export default function ContactsPage() {
               { id: 'all', label: 'All Dates' },
               { id: 'today', label: 'Today' },
               { id: 'yesterday', label: 'Yesterday' },
+              { id: 'this_week', label: 'This Week' },
+              { id: 'last_week', label: 'Last Week' },
+              { id: 'this_month', label: 'This Month' },
               { id: '7d', label: 'Last 7 days' },
               { id: 'custom', label: 'Custom Date' },
             ] as const
