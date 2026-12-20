@@ -1,4 +1,12 @@
-export type ContactDatePreset = 'all' | 'today' | 'yesterday' | '7d' | 'custom';
+export type ContactDatePreset =
+  | 'all'
+  | 'today'
+  | 'yesterday'
+  | 'this_week'
+  | 'last_week'
+  | 'this_month'
+  | '7d'
+  | 'custom';
 
 export interface ContactDateRangeFilter {
   preset: Exclude<ContactDatePreset, 'all'>;
@@ -39,10 +47,14 @@ export function localDateBoundsToIso(
   };
 }
 
+/**
+ * Compute inclusive local date bounds `[fromDate, toDate]` and UTC ISO
+ * boundaries for the selected quick preset. Weeks run Monday–Sunday.
+ */
 export function buildPresetDateRange(
   preset: Exclude<ContactDatePreset, 'all' | 'custom'>,
+  now: Date = new Date(),
 ): { fromDate: string; toDate: string; fromIso: string; toIso: string } {
-  const now = new Date();
   const today = formatLocalDateInput(now);
 
   if (preset === 'today') {
@@ -55,6 +67,45 @@ export function buildPresetDateRange(
     const yStr = formatLocalDateInput(y);
     const bounds = localDateBoundsToIso(yStr, yStr)!;
     return { fromDate: yStr, toDate: yStr, ...bounds };
+  }
+
+  if (preset === 'this_week') {
+    const dayOfWeek = now.getDay();
+    const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const monday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - diffToMonday,
+    );
+    const mStr = formatLocalDateInput(monday);
+    const bounds = localDateBoundsToIso(mStr, today)!;
+    return { fromDate: mStr, toDate: today, ...bounds };
+  }
+
+  if (preset === 'last_week') {
+    const dayOfWeek = now.getDay();
+    const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const lastMonday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - diffToMonday - 7,
+    );
+    const lastSunday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - diffToMonday - 1,
+    );
+    const fromStr = formatLocalDateInput(lastMonday);
+    const toStr = formatLocalDateInput(lastSunday);
+    const bounds = localDateBoundsToIso(fromStr, toStr)!;
+    return { fromDate: fromStr, toDate: toStr, ...bounds };
+  }
+
+  if (preset === 'this_month') {
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const mStr = formatLocalDateInput(monthStart);
+    const bounds = localDateBoundsToIso(mStr, today)!;
+    return { fromDate: mStr, toDate: today, ...bounds };
   }
 
   // Last 7 days including today
